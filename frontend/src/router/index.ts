@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { installRouteGuards } from './guards'
 
 // Layouts
 import LandingLayout from '@/layouts/LandingLayout.vue'
@@ -9,7 +10,10 @@ import AppLayout from '@/layouts/AppLayout.vue'
 import LandingPage from '@/views/landing/LandingPage.vue'
 import LoginPage from '@/views/auth/LoginPage.vue'
 import ExplorePage from '@/views/events/ExplorePage.vue'
+import ActivityDetailPage from '@/views/events/ActivityDetailPage.vue'
 import HomePage from '@/views/user/HomePage.vue'
+import MyActivitiesPage from '@/views/user/MyActivitiesPage.vue'
+import ActivityEditorPage from '@/views/events/ActivityEditorPage.vue'
 
 const routes = [
   // 公共页面
@@ -44,6 +48,29 @@ const routes = [
     component: AppLayout,
     children: [
       {
+        path: 'me/activities',
+        name: 'my-activities',
+        meta: { requiresLogin: true },
+        component: MyActivitiesPage,
+      },
+      {
+        path: 'create',
+        name: 'create-activity',
+        meta: { requiresLogin: true },
+        component: ActivityEditorPage,
+      },
+      {
+        path: 'activities/:id/edit',
+        name: 'edit-activity',
+        meta: { requiresLogin: true },
+        component: ActivityEditorPage,
+      },
+      {
+        path: 'activities/:id',
+        name: 'activity-detail',
+        component: ActivityDetailPage,
+      },
+      {
         path: 'explore',
         name: 'explore',
         component: ExplorePage,
@@ -52,7 +79,7 @@ const routes = [
         path: 'home',
         name: 'home',
         component: HomePage,
-      }
+      },
     ],
   },
 ]
@@ -71,4 +98,5 @@ const router = createRouter({
     return { top: 0 }
   },
 })
+installRouteGuards(router)
 export default router

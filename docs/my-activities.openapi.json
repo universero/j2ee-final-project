@@ -1,0 +1,658 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "我的活动与创建/草稿接口（待后端实现）",
+    "version": "1.0.0",
+    "description": "Session 登录；只管理本人的活动。草稿允许缺项，发布必须完整校验。"
+  },
+  "servers": [
+    {
+      "url": "/api"
+    }
+  ],
+  "paths": {
+    "/me/activities": {
+      "get": {
+        "summary": "我的报名与创建活动",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyActivities"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_ARGUMENT / VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "LOGIN_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN / CSRF_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ACTIVITY_NOT_FOUND（包括非本人活动）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ACTIVITY_NOT_DRAFT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "创建草稿或直接发布",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnedActivity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_ARGUMENT / VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "LOGIN_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN / CSRF_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ACTIVITY_NOT_FOUND（包括非本人活动）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ACTIVITY_NOT_DRAFT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveActivity"
+              }
+            }
+          }
+        },
+        "description": "发布时信息必须完整、报名截止必须晚于当前时间；只能修改本人 draft；已 published 返回 409。请求不接受 createdBy/userId，身份取自会话。"
+      }
+    },
+    "/me/activities/{id}": {
+      "get": {
+        "summary": "读取本人草稿/活动表单",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnedActivity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_ARGUMENT / VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "LOGIN_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN / CSRF_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ACTIVITY_NOT_FOUND（包括非本人活动）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ACTIVITY_NOT_DRAFT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "保存本人草稿或将草稿发布",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnedActivity"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_ARGUMENT / VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "LOGIN_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN / CSRF_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ACTIVITY_NOT_FOUND（包括非本人活动）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ACTIVITY_NOT_DRAFT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveActivity"
+              }
+            }
+          }
+        },
+        "description": "发布时信息必须完整、报名截止必须晚于当前时间；只能修改本人 draft；已 published 返回 409。请求不接受 createdBy/userId，身份取自会话。"
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "JSESSIONID"
+      }
+    },
+    "schemas": {
+      "SaveActivity": {
+        "type": "object",
+        "required": [
+          "title",
+          "coverUrl",
+          "campus",
+          "location",
+          "organizerName",
+          "description",
+          "registrationStart",
+          "registrationEnd",
+          "startTime",
+          "endTime",
+          "categoryId",
+          "capacity",
+          "publishStatus"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "coverUrl": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "campus": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "organizerName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "registrationStart": {
+            "type": "string",
+            "description": "带时区 ISO 8601；草稿未填写时传空字符串，数据库存 NULL。"
+          },
+          "registrationEnd": {
+            "type": "string",
+            "description": "带时区 ISO 8601；草稿未填写时传空字符串，数据库存 NULL。"
+          },
+          "startTime": {
+            "type": "string",
+            "description": "带时区 ISO 8601；草稿未填写时传空字符串，数据库存 NULL。"
+          },
+          "endTime": {
+            "type": "string",
+            "description": "带时区 ISO 8601；草稿未填写时传空字符串，数据库存 NULL。"
+          },
+          "categoryId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "叶子分类 ID；草稿允许 null。"
+          },
+          "capacity": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "publishStatus": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 10000,
+            "default": "",
+            "description": "唯一的选填活动简介。description 仅为旧字段兼容，保存时与 summary 同值，不再独立必填。"
+          },
+          "titleFont": {
+            "type": "string",
+            "enum": [
+              "sans",
+              "serif",
+              "kai"
+            ],
+            "default": "sans",
+            "description": "中文活动标题字体键；列表、详情均返回。"
+          }
+        },
+        "description": "前端总是发送完整表单；空文本和 null 表示草稿未填写。published 时所有字段必填且非空，服务端校验后原子保存发布。"
+      },
+      "OwnedActivity": {
+        "type": "object",
+        "required": [
+          "title",
+          "coverUrl",
+          "campus",
+          "location",
+          "organizerName",
+          "description",
+          "registrationStart",
+          "registrationEnd",
+          "startTime",
+          "endTime",
+          "categoryId",
+          "capacity",
+          "publishStatus",
+          "id",
+          "updatedAt"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "coverUrl": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "campus": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "location": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "organizerName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "registrationStart": {
+            "type": "string",
+            "description": "带时区 ISO 8601；草稿未填写时传空字符串，数据库存 NULL。"
+          },
+          "registrationEnd": {
+            "type": "string",
+            "description": "带时区 ISO 8601；草稿未填写时传空字符串，数据库存 NULL。"
+          },
+          "startTime": {
+            "type": "string",
+            "description": "带时区 ISO 8601；草稿未填写时传空字符串，数据库存 NULL。"
+          },
+          "endTime": {
+            "type": "string",
+            "description": "带时区 ISO 8601；草稿未填写时传空字符串，数据库存 NULL。"
+          },
+          "categoryId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "叶子分类 ID；草稿允许 null。"
+          },
+          "capacity": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "publishStatus": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "真实服务 ID 统一序列化为十进制字符串；本地演示 local- 前缀不发送服务器。"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 10000,
+            "default": "",
+            "description": "唯一的选填活动简介。description 仅为旧字段兼容，保存时与 summary 同值，不再独立必填。"
+          },
+          "titleFont": {
+            "type": "string",
+            "enum": [
+              "sans",
+              "serif",
+              "kai"
+            ],
+            "default": "sans",
+            "description": "中文活动标题字体键；列表、详情均返回。"
+          }
+        }
+      },
+      "ActivityListItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "coverUrl",
+          "startTime",
+          "publishStatus"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "真实服务 ID 统一序列化为十进制字符串；本地演示 local- 前缀不发送服务器。"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "coverUrl": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "startTime": {
+            "type": "string",
+            "description": "带时区 ISO 8601；草稿未填写时传空字符串，数据库存 NULL。"
+          },
+          "publishStatus": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published"
+            ]
+          },
+          "joined": {
+            "type": "boolean"
+          },
+          "titleFont": {
+            "type": "string",
+            "enum": [
+              "sans",
+              "serif",
+              "kai"
+            ],
+            "default": "sans",
+            "description": "中文活动标题字体键；列表、详情均返回。"
+          }
+        }
+      },
+      "MyActivities": {
+        "type": "object",
+        "required": [
+          "joined",
+          "created"
+        ],
+        "properties": {
+          "joined": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityListItem"
+            }
+          },
+          "created": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityListItem"
+            }
+          }
+        }
+      },
+      "ApiError": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

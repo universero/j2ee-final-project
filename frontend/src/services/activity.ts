@@ -1,29 +1,78 @@
-// 活动定义
-export interface Activity {
-  id: number              // 活动ID
-  title: string           // 活动标题
-  coverUrl: string
-  category: string        // 活动类别
-  campus: string          // 活动校区
-  department: string      // 活动主办部门
-  location: string        // 活动地点
-  startTime: string       // 活动开始时间
-  endTime: string         // 活动结束时间
-  description: string     // 活动描述
-  organizer: {
-    id: number            // 组织者ID
-    name: string          // 组织者名称
-    type: string          // 组织者类型
-  }
-  publishStatus: 'published' | 'draft'  // 活动发布状态
-  participantCount: number  // 活动参与人数
-  capacity: number          // 活动容量
-  createdAt: string         // 活动创建时间
-  updatedAt: string         // 活动更新时间
-  joined: boolean           // 当前用户是否已加入活动
+import { request } from './request'
+
+export type RegistrationStatus = 'CONFIRMED' | 'CANCELLED'
+export type ActionBlockReason =
+  | 'LOGIN_REQUIRED'
+  | 'NOT_PUBLISHED'
+  | 'ACTIVITY_CANCELLED'
+  | 'REGISTRATION_NOT_STARTED'
+  | 'REGISTRATION_CLOSED'
+  | 'ACTIVITY_STARTED'
+  | 'ALREADY_REGISTERED'
+  | 'CAPACITY_FULL'
+  | 'NOT_REGISTERED'
+
+export interface Registration {
+  id: number
+  activityId: number
+  status: RegistrationStatus
+  registeredAt: string
+  cancelledAt: string | null
 }
 
-export type SimpleActivity = Pick<Activity, 'id' | 'title' | 'coverUrl'>
+// All timestamps use ISO 8601 with an explicit offset, e.g. +08:00.
+export interface Activity {
+  id: number
+  titleFont?: string
+  summary?: string
+  title: string
+  coverUrl: string
+  category: string // Display name retained for existing consumers.
+  categoryId: number // One leaf category; nature is its parent.
+  campus: string
+  department: string
+  location: string
+  startTime: string
+  endTime: string
+  registrationStart: string
+  registrationEnd: string
+  description: string
+  organizer: { name: string } // Free text; never used for authorization.
+  createdBy: number
+  publishStatus: 'published' | 'draft' | 'offline' | 'cancelled'
+  participantCount: number // CONFIRMED records only.
+  capacity: number // Positive integer; no unlimited capacity in this version.
+  createdAt: string
+  updatedAt: string
+  joined: boolean // Derived from myRegistration.status === 'CONFIRMED'.
+  myRegistration: Registration | null
+  canRegister: boolean
+  cannotRegisterReason: ActionBlockReason | null
+  canCancel: boolean
+  cannotCancelReason: ActionBlockReason | null
+  serverTime: string
+}
+
+export function fetchActivity(id: number, signal?: AbortSignal): Promise<Activity> {
+  return request(`/activities/${id}`, { signal })
+}
+
+// No user ID or profile in the request: the backend uses the authenticated user.
+// Return refreshed detail, including counts and action permissions.
+export function registerActivity(id: number): Promise<Activity> {
+  return request(`/activities/${id}/registrations`, { method: 'POST' })
+}
+
+export function cancelActivityRegistration(id: number): Promise<Activity> {
+  return request(`/activities/${id}/registrations/me`, { method: 'DELETE' })
+}
+
+export type SimpleActivity = {
+  id: string | number
+  title: string
+  coverUrl: string
+  titleFont?: string
+}
 
 // Set VITE_LANDING_ACTIVITIES_URL to an endpoint returning a JSON array of SimpleActivity.
 const landingActivitiesUrl: string | undefined =
@@ -56,7 +105,8 @@ function isLandingActivity(activity: unknown): activity is SimpleActivity {
 
   return (
     'id' in activity &&
-    typeof activity.id === 'number' &&
+    (typeof activity.id === 'number' ||
+      (typeof activity.id === 'string' && activity.id.trim() !== '')) &&
     'title' in activity &&
     typeof activity.title === 'string' &&
     activity.title.trim() !== '' &&

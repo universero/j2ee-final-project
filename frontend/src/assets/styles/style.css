@@ -1,1 +1,14 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+
+html {
+  overscroll-behavior: none;
+  background: #0a0a0a;
+}
+body {
+  margin: 0;
+  overscroll-behavior: none;
+}
+/* App pages scroll only within main; landing/auth keep their normal document flow. */
+body:has(.app-shell) {
+  overflow: hidden;
+}
