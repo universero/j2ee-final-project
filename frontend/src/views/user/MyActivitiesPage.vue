@@ -1,0 +1,409 @@
+<script setup lang="ts">
+import { onMounted, ref, computed } from 'vue'
+import { Plus, ArrowUpRight, Ticket, FolderOpen, FilePenLine, LoaderCircle } from 'lucide-vue-next'
+import { activityDemoMode, getMyActivities, type ActivityListItem } from '@/services/myActivities'
+import { activityTitleFont } from '@/constants/activityFonts'
+import { ApiError } from '@/services/request'
+import { useRouter, useRoute } from 'vue-router'
+const router = useRouter()
+const route = useRoute()
+const joined = ref<ActivityListItem[]>([])
+const created = ref<ActivityListItem[]>([])
+const loading = ref(true)
+const error = ref('')
+const filter = ref(route.query.tab === 'drafts' ? 'drafts' : 'published')
+const drafts = computed(() => created.value.filter((a) => a.publishStatus === 'draft'))
+const visible = computed(() =>
+  created.value.filter(
+    (a) => a.publishStatus === (filter.value === 'drafts' ? 'draft' : 'published'),
+  ),
+)
+async function load() {
+  loading.value = true
+  error.value = ''
+  try {
+    const data = await getMyActivities()
+    joined.value = data.joined
+    created.value = data.created
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) {
+      await router.push({ path: '/login', query: { redirect: route.fullPath } })
+      return
+    }
+    error.value = e instanceof Error ? e.message : '暂时无法加载活动'
+  } finally {
+    loading.value = false
+  }
+}
+function link(item: ActivityListItem) {
+  return item.publishStatus === 'draft' ? `/activities/${item.id}/edit` : `/activities/${item.id}`
+}
+function imageError(event: Event) {
+  ;(event.target as HTMLImageElement).src = '/images/campus-club-fair.webp'
+}
+onMounted(load)
+</script>
+<template>
+  <div class="my-page">
+    <header class="page-header">
+      <div>
+        <span class="eyebrow">YOUR NEXT GOOD TIME</span>
+        <h1>我的活动<span>✱</span></h1>
+        <p>想去的活动，和你发起的热闹，都在这里。</p>
+      </div>
+      <RouterLink to="/create" class="lime-button"><Plus :size="18" />创建活动</RouterLink>
+    </header>
+    <p v-if="activityDemoMode" class="mode-banner">
+      演示模式 · 活动与报名保存在当前浏览器，不会发布到真实服务器。
+    </p>
+    <p v-if="route.query.saved" class="success-message" role="status">
+      {{
+        route.query.saved === 'published'
+          ? '活动已发布，可以查看活动详情了。'
+          : '草稿已保存，可在草稿箱继续编辑。'
+      }}
+    </p>
+    <div v-if="loading" class="loading" role="status">
+      <LoaderCircle class="spin" />正在加载你的活动…
+    </div>
+    <div v-else-if="error" class="empty-card" role="alert">
+      <p>{{ error }}</p>
+      <button class="text-button" @click="load">重新加载 →</button>
+    </div>
+    <div v-else class="activity-columns">
+      <section>
+        <div class="section-heading">
+          <h2>
+            <Ticket :size="20" />我报名的<span>{{ joined.length }}</span>
+          </h2>
+        </div>
+        <p class="section-intro">留一点时间，给期待中的见面。</p>
+        <div v-if="!joined.length" class="empty-card">
+          <Ticket :size="28" />
+          <h3>下一场活动，还在等你</h3>
+          <p>报名成功的活动会出现在这里。</p>
+          <RouterLink
+            :to="
+              activityDemoMode && created.some((a) => a.publishStatus === 'published')
+                ? link(created.find((a) => a.publishStatus === 'published')!)
+                : '/explore'
+            "
+            class="text-button"
+            >去看看活动 <ArrowUpRight :size="16"
+          /></RouterLink>
+        </div>
+        <RouterLink v-for="item in joined" :key="item.id" :to="link(item)" class="activity-item"
+          ><img
+            :src="item.coverUrl || '/images/campus-club-fair.webp'"
+            alt=""
+            @error.once="imageError" />
+          <div>
+            <span class="item-state">已报名</span>
+            <h3 :style="{ fontFamily: activityTitleFont(item.titleFont) }">{{ item.title }}</h3>
+          </div>
+          <ArrowUpRight :size="19"
+        /></RouterLink>
+      </section>
+      <section>
+        <div class="section-heading">
+          <h2>
+            <FolderOpen :size="20" />我创建的<span>{{ created.length }}</span>
+          </h2>
+          <RouterLink to="/create" aria-label="创建一个新活动" class="icon-button"
+            ><Plus :size="20"
+          /></RouterLink>
+        </div>
+        <p class="section-intro">从一个想法，开始一场好时光。</p>
+        <div class="filter-bar" role="group" aria-label="我创建的活动筛选">
+          <button
+            :class="{ selected: filter === 'published' }"
+            :aria-pressed="filter === 'published'"
+            @click="filter = 'published'"
+          >
+            已发布 <span>{{ created.length - drafts.length }}</span></button
+          ><button
+            :class="{ selected: filter === 'drafts' }"
+            :aria-pressed="filter === 'drafts'"
+            @click="filter = 'drafts'"
+          >
+            <FilePenLine :size="14" />草稿箱 <span>{{ drafts.length }}</span>
+          </button>
+        </div>
+        <div v-if="!visible.length" class="empty-card">
+          <FolderOpen :size="28" />
+          <h3>{{ filter === 'drafts' ? '把灵感先放在这里' : '你的第一场活动，从这里开始' }}</h3>
+          <p>
+            {{
+              filter === 'drafts'
+                ? '没写完也没关系，保存草稿后随时继续。'
+                : '发起一场讲座、音乐会，或一次新的相遇。'
+            }}
+          </p>
+          <RouterLink to="/create" class="text-button">创建活动 <Plus :size="16" /></RouterLink>
+        </div>
+        <RouterLink v-for="item in visible" :key="item.id" :to="link(item)" class="activity-item"
+          ><img
+            :src="item.coverUrl || '/images/campus-club-fair.webp'"
+            alt=""
+            @error.once="imageError" />
+          <div>
+            <span class="item-state">{{
+              item.publishStatus === 'draft' ? '草稿 · 继续编辑' : '已发布'
+            }}</span>
+            <h3 :style="{ fontFamily: activityTitleFont(item.titleFont) }">{{ item.title }}</h3>
+          </div>
+          <ArrowUpRight :size="19"
+        /></RouterLink>
+      </section>
+    </div>
+    <footer class="page-footer">MAKE A LITTLE ROOM FOR GOOD TIMES. <span>✱ ACTIFUL</span></footer>
+  </div>
+</template>
+<style scoped>
+.my-page {
+  min-height: 100%;
+  padding: 60px 6%;
+  background: radial-gradient(ellipse at 90% 0%, #b7a1db0e, transparent 50%), #141414;
+  color: #f3f0e9;
+}
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: 2.5px;
+  color: #a79aba;
+}
+h1 {
+  font-size: 48px;
+  font-weight: 800;
+  letter-spacing: -2px;
+  margin: 16px 0;
+}
+h1 span {
+  color: #d5f57c;
+  margin-left: 18px;
+}
+.page-header p,
+.section-intro {
+  font-size: 13px;
+  color: #93918b;
+  line-height: 1.8;
+}
+.lime-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 14px 22px;
+  background: #d5f57c;
+  color: #202516;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mode-banner {
+  margin-top: 32px;
+  border: 1px solid #cab4ed30;
+  padding: 13px 17px;
+  border-radius: 8px;
+  color: #c3b2d7;
+  font-size: 12px;
+}
+.success-message {
+  color: #d5f57c;
+  font-size: 13px;
+  margin-top: 20px;
+}
+.activity-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6%;
+  margin-top: 50px;
+}
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 36px;
+}
+.section-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 650;
+}
+.section-heading h2 > span {
+  font-size: 12px;
+  color: #88857f;
+  border: 1px solid #ffffff20;
+  border-radius: 30px;
+  padding: 2px 8px;
+}
+.section-heading svg {
+  color: #ccb5e8;
+}
+.section-intro {
+  margin: 10px 0 22px;
+}
+.icon-button {
+  color: #d5f57c;
+}
+.filter-bar {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 20px;
+  padding: 5px;
+  border: 1px solid #ffffff15;
+  border-radius: 10px;
+  width: max-content;
+}
+.filter-bar button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  font-size: 12px;
+  color: #96928d;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.filter-bar button.selected {
+  background: #ffffff0e;
+  color: #eee9e2;
+}
+.filter-bar button span {
+  font-size: 10px;
+  color: #a99ab9;
+}
+.empty-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 260px;
+  border: 1px dashed #ffffff20;
+  border-radius: 14px;
+  padding: 24px;
+  text-align: center;
+  color: #a99aba;
+}
+.empty-card h3 {
+  font-size: 16px;
+  color: #dfdad0;
+  margin-top: 20px;
+}
+.empty-card p {
+  font-size: 12px;
+  color: #918e87;
+  margin: 12px 0;
+  line-height: 1.8;
+}
+.text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #d5f57c;
+  font-size: 12px;
+  margin-top: 10px;
+  cursor: pointer;
+}
+.activity-item {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 17px 0;
+  border-bottom: 1px solid #ffffff15;
+}
+.activity-item img {
+  width: 82px;
+  height: 82px;
+  object-fit: cover;
+  border-radius: 9px;
+  flex-shrink: 0;
+}
+.activity-item > div {
+  flex: 1;
+  min-width: 0;
+}
+.activity-item h3 {
+  font-size: 17px;
+  line-height: 1.5;
+  margin-top: 7px;
+  overflow-wrap: anywhere;
+}
+.item-state {
+  font-size: 10px;
+  color: #bba7d2;
+}
+.activity-item > svg {
+  color: #a09b91;
+  flex-shrink: 0;
+}
+.activity-item:hover h3 {
+  color: #d5f57c;
+}
+.page-footer {
+  border-top: 1px solid #ffffff15;
+  margin-top: 90px;
+  padding-top: 23px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  color: #7d7973;
+  letter-spacing: 1.5px;
+}
+.loading {
+  padding: 100px 0;
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  color: #a89bb8;
+}
+.spin {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid #d5f57c;
+  outline-offset: 5px;
+}
+@media (max-width: 800px) {
+  .activity-columns {
+    grid-template-columns: 1fr;
+    gap: 45px;
+  }
+  .my-page {
+    padding: 35px 6%;
+  }
+  h1 {
+    font-size: 36px;
+  }
+  .page-header {
+    align-items: flex-start;
+  }
+  .lime-button {
+    padding: 11px;
+    font-size: 11px;
+  }
+  .page-footer {
+    gap: 15px;
+    font-size: 8px;
+    line-height: 1.8;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+</style>

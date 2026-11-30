@@ -1,0 +1,630 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "活动详情与直接报名接口（待后端实现）",
+    "version": "1.0.0",
+    "description": "只支持直接报名。时间窗口 registrationStart <= serverTime < registrationEnd。报名和取消返回最新详情。"
+  },
+  "servers": [
+    {
+      "url": "/api"
+    }
+  ],
+  "paths": {
+    "/activities/{id}": {
+      "get": {
+        "summary": "活动详情",
+        "operationId": "getActivity",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          },
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "最新活动详情；公开响应不包含其他用户信息。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权限或 CSRF 校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "活动不存在或非公开",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态冲突；详见业务错误码",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activities/{id}/registrations": {
+      "post": {
+        "summary": "直接报名（无请求体）",
+        "operationId": "registerActivity",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "由登录模块下发，与会话绑定。"
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "最新活动详情；公开响应不包含其他用户信息。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权限或 CSRF 校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "活动不存在或非公开",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态冲突；详见业务错误码",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "description": "报名和取消均需在报名窗口内。窗口内重复请求返回当前详情；截止后重试仍拒绝。后端锁定活动后校验并更新，详见 activity-detail-contract.md。"
+      }
+    },
+    "/activities/{id}/registrations/me": {
+      "delete": {
+        "summary": "取消本人报名（无请求体）",
+        "operationId": "cancelRegistration",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "由登录模块下发，与会话绑定。"
+          }
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "最新活动详情；公开响应不包含其他用户信息。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未登录或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "无权限或 CSRF 校验失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "活动不存在或非公开",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "状态冲突；详见业务错误码",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "description": "报名和取消均需在报名窗口内。窗口内重复请求返回当前详情；截止后重试仍拒绝。后端锁定活动后校验并更新，详见 activity-detail-contract.md。"
+      }
+    },
+    "/activities": {
+      "get": {
+        "summary": "公开活动列表（首页与发现页共用）",
+        "security": [
+          {}
+        ],
+        "description": "仅返回已发布活动，不能泄露草稿。前端对当前页做关键词/校区/分类筛选；大数据量服务端筛选和翻页另行扩展。",
+        "responses": {
+          "200": {
+            "description": "活动列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PublicActivityItem"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "JSESSIONID"
+      }
+    },
+    "schemas": {
+      "ActivityDetail": {
+        "type": "object",
+        "required": [
+          "title",
+          "coverUrl",
+          "category",
+          "campus",
+          "department",
+          "location",
+          "description",
+          "startTime",
+          "endTime",
+          "registrationStart",
+          "registrationEnd",
+          "createdAt",
+          "updatedAt",
+          "serverTime",
+          "id",
+          "categoryId",
+          "createdBy",
+          "capacity",
+          "organizer",
+          "participantCount",
+          "publishStatus",
+          "myRegistration",
+          "joined",
+          "canRegister",
+          "canCancel",
+          "cannotRegisterReason",
+          "cannotCancelReason"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "coverUrl": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "campus": {
+            "type": "string"
+          },
+          "department": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "startTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "registrationStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "registrationEnd": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "categoryId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "createdBy": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "capacity": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "organizer": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "participantCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "publishStatus": {
+            "type": "string",
+            "enum": [
+              "published",
+              "draft",
+              "offline",
+              "cancelled"
+            ]
+          },
+          "myRegistration": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Registration"
+              }
+            ],
+            "nullable": true
+          },
+          "joined": {
+            "type": "boolean"
+          },
+          "canRegister": {
+            "type": "boolean"
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "cannotRegisterReason": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "LOGIN_REQUIRED",
+              "NOT_PUBLISHED",
+              "ACTIVITY_CANCELLED",
+              "REGISTRATION_NOT_STARTED",
+              "REGISTRATION_CLOSED",
+              "ACTIVITY_STARTED",
+              "ALREADY_REGISTERED",
+              "CAPACITY_FULL",
+              "NOT_REGISTERED",
+              null
+            ]
+          },
+          "cannotCancelReason": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "LOGIN_REQUIRED",
+              "NOT_PUBLISHED",
+              "ACTIVITY_CANCELLED",
+              "REGISTRATION_NOT_STARTED",
+              "REGISTRATION_CLOSED",
+              "ACTIVITY_STARTED",
+              "ALREADY_REGISTERED",
+              "CAPACITY_FULL",
+              "NOT_REGISTERED",
+              null
+            ]
+          },
+          "titleFont": {
+            "type": "string",
+            "enum": [
+              "sans",
+              "serif",
+              "kai"
+            ],
+            "default": "sans",
+            "description": "中文活动标题字体键；列表、详情均返回。"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 10000,
+            "default": "",
+            "description": "唯一的选填活动简介。description 仅为旧字段兼容，保存时与 summary 同值，不再独立必填。"
+          }
+        }
+      },
+      "Registration": {
+        "type": "object",
+        "required": [
+          "id",
+          "activityId",
+          "status",
+          "registeredAt",
+          "cancelledAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "activityId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED",
+              "CANCELLED"
+            ]
+          },
+          "registeredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancelledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "ApiError": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "PublicActivityItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "coverUrl",
+          "startTime",
+          "campus",
+          "categoryId",
+          "publishStatus"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "coverUrl": {
+            "type": "string"
+          },
+          "titleFont": {
+            "type": "string",
+            "enum": [
+              "sans",
+              "serif",
+              "kai"
+            ],
+            "default": "sans"
+          },
+          "startTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "campus": {
+            "type": "string"
+          },
+          "categoryId": {
+            "type": "integer"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "publishStatus": {
+            "type": "string",
+            "enum": [
+              "published"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

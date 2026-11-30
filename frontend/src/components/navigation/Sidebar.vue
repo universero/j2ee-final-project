@@ -1,13 +1,32 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router'
-import { Compass, House, PlusSquare, UserRound } from 'lucide-vue-next'
+import { House, Compass, PlusSquare, UserRound, Ticket } from 'lucide-vue-next'
+
+defineOptions({ name: 'AppSidebar' })
 
 const route = useRoute()
 
 const navigation = [
-  { name: 'Home', path: '/home', icon: House },
-  { name: 'Explore', path: '/explore', icon: Compass },
-  { name: 'Create', path: '/create', icon: PlusSquare },
+  {
+    name: 'Home',
+    path: '/home',
+    icon: House,
+  },
+  {
+    name: 'Explore',
+    path: '/explore',
+    icon: Compass,
+  },
+  {
+    name: '我的活动',
+    path: '/me/activities',
+    icon: Ticket,
+  },
+  {
+    name: 'Create',
+    path: '/create',
+    icon: PlusSquare,
+  },
 ]
 </script>
 
