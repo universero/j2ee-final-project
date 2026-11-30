@@ -9,6 +9,7 @@ import AppLayout from '@/layouts/AppLayout.vue'
 import LandingPage from '@/views/landing/LandingPage.vue'
 import LoginPage from '@/views/auth/LoginPage.vue'
 import ExplorePage from '@/views/events/ExplorePage.vue'
+import ActivityDetailPage from '@/views/events/ActivityDetailPage.vue'
 import HomePage from '@/views/user/HomePage.vue'
 
 const routes = [
@@ -47,6 +48,12 @@ const routes = [
         path: 'explore',
         name: 'explore',
         component: ExplorePage,
+      },
+      {
+        path: 'activities/:activityId',
+        name: 'activity-detail',
+        component: ActivityDetailPage,
+        props: true,
       },
       {
         path: 'home',

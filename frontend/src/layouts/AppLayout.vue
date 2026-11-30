@@ -3,7 +3,7 @@ import Sidebar from '@/components/navigation/Sidebar.vue'
 </script>
 
 <template>
-  <div class="flex h-screen overflow-hidden bg-neutral-950 text-white">
+  <div class="relative flex h-screen overflow-hidden bg-neutral-950 text-white [--app-sidebar-width:4 rem] sm:[--app-sidebar-width:4.55rem]">
 
     <!-- 左侧导航栏 -->
     <Sidebar />

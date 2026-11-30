@@ -1,62 +1,478 @@
 <script setup lang="ts">
+import { computed, ref, useTemplateRef, watch, watchEffect } from 'vue'
+import { RouterLink } from 'vue-router'
+import { CalendarDays, List, SlidersHorizontal, UsersRound } from 'lucide-vue-next'
+import { listActivities, type ActivityFilters, type ActivityListItem } from '@/services/activity'
+import ActivityCalendar from '@/components/event/ActivityCalendar.vue'
+import { formatActivityTime, getActivityDate } from '@/utils/activityTime'
+
+const campuses = [
+  { name: 'Putuo', label: '普陀校区' },
+  { name: 'Minhang', label: '闵行校区' },
+  { name: 'Lingang', label: '临港校区' },
+]
+
+const categories = {
+  LECTURE: '讲座',
+  COMPETITION: '竞赛',
+  SPORTS: '体育',
+  CLUB: '社团',
+  VOLUNTEER: '志愿服务',
+  ART: '文艺',
+  OTHER: '其他',
+}
+
+interface ActivityGroup {
+  name: string
+  campus?: string
+  items: ActivityListItem[]
+  page: number
+  hasMore: boolean
+  failed: boolean
+}
+
+const keyword = ref('')
+const campus = ref('')
+const category = ref<NonNullable<ActivityFilters['category']> | ''>('')
+const startDate = ref('')
+const endDate = ref('')
+const filterError = ref('')
+const filterHovered = ref(false)
+const filterOpened = ref(false)
+const filterPanelVisible = computed(() => filterHovered.value || filterOpened.value)
+const filters = ref<ActivityFilters>({})
+const groups = ref<ActivityGroup[]>([])
+const loading = ref(false)
+const calendarOpen = ref(false)
+const calendarStart = ref<string>()
+
+function toggleCalendar() {
+  if (!calendarOpen.value) {
+    const firstActivity = groups.value.find((group) => group.items.length)?.items[0]
+    calendarStart.value =
+      filters.value.startDate ??
+      (firstActivity ? getActivityDate(firstActivity.startTime) : filters.value.endDate)
+    closeFilterPanel()
+  }
+  calendarOpen.value = !calendarOpen.value
+  if (!calendarOpen.value && !hasActivities.value) void loadMore()
+}
+const sentinel = useTemplateRef('sentinel')
+const grouped = computed(() => {
+  const { keyword, category, startDate, endDate } = filters.value
+  return !keyword && !category && !startDate && !endDate
+})
+const hasMore = computed(() => groups.value.some((group) => group.hasMore && !group.failed))
+const hasFailed = computed(() => groups.value.some((group) => group.failed))
+const hasActivities = computed(() => groups.value.some((group) => group.items.length))
+let controller: AbortController
+
+function closeFilterPanel() {
+  filterHovered.value = false
+  filterOpened.value = false
+}
+
+function closeFiltersOnFocusOut(event: FocusEvent) {
+  const disclosure = event.currentTarget as HTMLElement
+  if (!disclosure.contains(event.relatedTarget as Node | null)) closeFilterPanel()
+}
+
+function applyFilters() {
+  if (startDate.value && endDate.value && startDate.value > endDate.value) {
+    filterError.value = '结束日期不能早于开始日期。'
+    return
+  }
+
+  filterError.value = ''
+  filters.value = {
+    keyword: keyword.value.trim() || undefined,
+    campus: campus.value || undefined,
+    category: category.value || undefined,
+    startDate: startDate.value || undefined,
+    endDate: endDate.value || undefined,
+  }
+}
+
+async function loadMore(retry = false) {
+  if (loading.value) return
+
+  const pending = groups.value.filter((group) => group.hasMore && group.failed === retry)
+  if (!pending.length) return
+
+  const { signal } = controller
+  const currentFilters = filters.value
+  loading.value = true
+
+  await Promise.all(
+    pending.map(async (group) => {
+      group.failed = false
+      try {
+        const result = await listActivities(
+          { ...currentFilters, campus: group.campus ?? currentFilters.campus },
+          group.page,
+          signal,
+          { mockOnEmpty: Object.values(currentFilters).some(Boolean) },
+        )
+        if (signal.aborted) return
+
+        const seen = new Set(group.items.map((activity) => activity.id))
+        for (const activity of result.items) {
+          if (seen.has(activity.id)) continue
+          seen.add(activity.id)
+          group.items.push(activity)
+        }
+
+        group.hasMore = result.page < result.totalPages
+        group.page = result.page + 1
+      } catch {
+        if (!signal.aborted) group.failed = true
+      }
+    }),
+  )
+
+  if (!signal.aborted) loading.value = false
+}
+
+watch(
+  filters,
+  (_, __, onCleanup) => {
+    const requestController = new AbortController()
+    controller = requestController
+    onCleanup(() => requestController.abort())
+
+    const selected = grouped.value
+      ? campuses.filter(({ label }) => !filters.value.campus || label === filters.value.campus)
+      : [{ name: 'results', label: undefined }]
+    groups.value = selected.map(({ name, label }) => ({
+      name,
+      campus: label,
+      items: [],
+      page: 1,
+      hasMore: true,
+      failed: false,
+    }))
+    loading.value = false
+    if (!calendarOpen.value) void loadMore()
+  },
+  { immediate: true },
+)
+
+watchEffect(
+  (onCleanup) => {
+    const target = sentinel.value
+    if (
+      !target ||
+      calendarOpen.value ||
+      loading.value ||
+      !hasMore.value ||
+      typeof IntersectionObserver === 'undefined'
+    )
+      return
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) void loadMore()
+      },
+      { root: target.closest('main'), rootMargin: '0px 0px 280px' },
+    )
+    observer.observe(target)
+    onCleanup(() => observer.disconnect())
+  },
+  { flush: 'post' },
+)
 </script>
 
 <template>
-  <div class="min-h-full bg-neutral-950 p-8">
-
-    <div class="mx-auto max-w-6xl">
-
-      <div class="mb-12 text-center">
-
-        <h1 class="text-6xl font-black">
+  <div class="min-h-full bg-neutral-950">
+    <section
+      aria-labelledby="explore-title"
+      class="explore-hero prism-top prism-top--loop z-[1] grid min-h-[55svh] place-items-center py-8 pr-5 pl-[calc(var(--app-sidebar-width)+1.25rem)] text-center sm:pr-10 sm:pl-[calc(var(--app-sidebar-width)+2.5rem)]"
+    >
+      <div class="w-full max-w-6xl">
+        <h1
+          id="explore-title"
+          class="text-[clamp(3rem,6.5vw,5.75rem)] leading-none font-black tracking-[-0.075em]"
+        >
           explore
         </h1>
 
-        <p class="mt-4 text-neutral-400">
-          Find the best events in your city
+        <p class="mt-5 text-lg font-medium text-white/90 sm:text-2xl">
+          Discover events across campuses
         </p>
 
-        <div class="mx-auto mt-8 flex max-w-md gap-2 rounded-full border border-white/20 p-2">
-          <input
-            type="text"
-            placeholder="Search for your city"
-            class="min-w-0 flex-1 bg-transparent px-4 outline-none"
-          />
-
-          <button class="rounded-full bg-white px-5 py-2 text-sm font-semibold text-black">
-            Find city
-          </button>
-        </div>
-
-      </div>
-
-      <div class="grid grid-cols-1 gap-8 md:grid-cols-3">
-
-        <section v-for="city in ['new york city', 'los angeles', 'san francisco']" :key="city">
-
-          <h2 class="mb-5 text-center text-3xl font-bold">
-            {{ city }}
-          </h2>
-
+        <form
+          class="relative mx-auto mt-6 flex max-w-lg translate-x-1.5 items-center gap-2 sm:translate-x-3"
+          @submit.prevent="applyFilters"
+          @pointerleave="$event.pointerType === 'mouse' && closeFilterPanel()"
+          @focusout="closeFiltersOnFocusOut"
+          @keydown.esc.stop="closeFilterPanel"
+        >
           <div
-            v-for="i in 2"
-            :key="i"
-            class="mb-4 h-36 rounded-xl border border-white/10 bg-neutral-800 p-5"
+            class="flex min-w-0 flex-1 gap-2 rounded-full border border-white/35 bg-black/20 p-1.5 focus-within:border-white/80"
           >
-            <div class="font-semibold">
-              Sample Event {{ i }}
-            </div>
-
-            <p class="mt-3 text-sm text-neutral-400">
-              Discover something happening near you.
-            </p>
+            <input
+              v-model="keyword"
+              type="search"
+              aria-label="搜索活动"
+              placeholder="Search activities"
+              class="min-w-0 flex-1 bg-transparent px-3 text-sm outline-none"
+            />
+            <button
+              type="submit"
+              class="rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-black"
+            >
+              Find
+            </button>
           </div>
 
-        </section>
+          <div>
+            <button
+              type="button"
+              aria-label="活动筛选"
+              aria-controls="explore-filters"
+              :aria-expanded="filterPanelVisible"
+              class="filter-surface inline-flex size-11 items-center justify-center rounded-[1.2rem] border border-white/35 text-white hover:border-white/70"
+              @pointerenter="filterHovered = $event.pointerType === 'mouse'"
+              @click="filterOpened = !filterOpened"
+            >
+              <SlidersHorizontal :size="17" aria-hidden="true" />
+            </button>
 
+            <div
+              v-show="filterPanelVisible"
+              id="explore-filters"
+              class="absolute inset-x-0 top-full z-10 pt-2 text-left"
+            >
+              <div
+                class="filter-surface grid grid-cols-2 gap-3 rounded-xl border border-white/35 p-3 shadow-lg sm:grid-cols-4"
+              >
+                <label class="filter-label">
+                  校区
+                  <select v-model="campus" class="filter-control" @change="applyFilters">
+                    <option value="">全部校区</option>
+                    <option v-for="item in campuses" :key="item.name" :value="item.label">
+                      {{ item.label }}
+                    </option>
+                  </select>
+                </label>
+                <label class="filter-label">
+                  类型
+                  <select v-model="category" class="filter-control" @change="applyFilters">
+                    <option value="">全部类型</option>
+                    <option v-for="(label, value) in categories" :key="value" :value="value">
+                      {{ label }}
+                    </option>
+                  </select>
+                </label>
+                <label class="filter-label">
+                  开始日期
+                  <input
+                    v-model="startDate"
+                    type="date"
+                    class="filter-control"
+                    @change="applyFilters"
+                  />
+                </label>
+                <label class="filter-label">
+                  结束日期
+                  <input
+                    v-model="endDate"
+                    type="date"
+                    class="filter-control"
+                    @change="applyFilters"
+                  />
+                </label>
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            :aria-label="calendarOpen ? '切换到活动列表' : '切换到月历'"
+            :aria-pressed="calendarOpen"
+            aria-controls="explore-activity-view"
+            class="filter-surface inline-flex size-11 shrink-0 items-center justify-center rounded-[1.2rem] border border-white/35 text-white hover:border-white/70 aria-pressed:border-white"
+            @click="toggleCalendar"
+          >
+            <List v-if="calendarOpen" :size="18" aria-hidden="true" />
+            <CalendarDays v-else :size="18" aria-hidden="true" />
+          </button>
+        </form>
+        <p v-if="filterError" role="alert" class="mt-3 text-sm text-rose-100">{{ filterError }}</p>
       </div>
+    </section>
 
+    <div
+      class="-mt-2 pr-4 pl-[calc(var(--app-sidebar-width)+1rem)] sm:pr-6 sm:pl-[calc(var(--app-sidebar-width)+1.5rem)]"
+    >
+      <div id="explore-activity-view">
+        <Transition name="activity-view" mode="out-in">
+          <ActivityCalendar v-if="calendarOpen" :filters="filters" :initial-date="calendarStart" />
+          <div v-else>
+            <div v-if="!grouped" class="pt-1 pb-5 text-center">
+              <h2 class="text-4xl font-bold tracking-tight lg:text-5xl">下一场，去哪里？</h2>
+              <p class="mt-2 text-sm text-neutral-400 sm:text-base">
+                这些活动符合你的筛选，挑一场感兴趣的吧。
+              </p>
+            </div>
+
+            <div
+              class="grid gap-5 lg:gap-6"
+              :class="{ 'lg:grid-cols-3': grouped && groups.length > 1 }"
+            >
+              <section v-for="group in groups" :key="group.name" class="min-w-0">
+                <h2 v-if="grouped" class="mb-3 text-center">
+                  <span class="block text-4xl font-bold tracking-tight lg:text-5xl">{{
+                    group.name
+                  }}</span>
+                  <span class="mt-1 block text-base font-medium text-neutral-400">{{
+                    group.campus
+                  }}</span>
+                </h2>
+                <p
+                  v-if="
+                    grouped && !loading && !group.items.length && !group.failed && groups.length > 1
+                  "
+                  class="py-4 text-center text-sm text-neutral-400"
+                >
+                  暂无活动
+                </p>
+
+                <ul class="grid gap-4" :class="{ 'lg:grid-cols-3': groups.length === 1 }">
+                  <li v-for="activity in group.items" :key="activity.id">
+                    <RouterLink
+                      :to="{ name: 'activity-detail', params: { activityId: activity.id } }"
+                      class="flex overflow-hidden rounded-xl border border-white/10 bg-neutral-900 transition-colors hover:border-white/30 hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-white"
+                    >
+                      <img
+                        :src="activity.coverImageUrl || '/images/landing-party.png'"
+                        alt=""
+                        loading="lazy"
+                        class="size-[clamp(8rem,13vw,11rem)] shrink-0 object-cover lg:size-[clamp(9.5rem,13vw,11rem)]"
+                      />
+                      <div class="flex min-w-0 flex-1 flex-col px-2.5 pt-3 pb-1.5 sm:px-3">
+                        <h3 class="line-clamp-2 leading-tight font-bold text-white lg:text-lg">
+                          {{ activity.title }}
+                        </h3>
+                        <p
+                          class="mt-1 line-clamp-1 text-sm leading-snug text-neutral-400 sm:line-clamp-2"
+                        >
+                          {{ activity.description || activity.location }}
+                        </p>
+                        <time
+                          :datetime="activity.startTime"
+                          class="mt-1.5 block truncate text-sm font-medium text-neutral-300"
+                        >
+                          {{ formatActivityTime(activity.startTime) }}
+                        </time>
+                        <p
+                          class="mt-auto flex items-center gap-1 pt-1 text-xs text-neutral-300 sm:text-sm"
+                        >
+                          <UsersRound
+                            :size="16"
+                            class="hidden shrink-0 min-[360px]:block"
+                            aria-hidden="true"
+                          />
+                          {{ activity.participantCount }} 人参加
+                        </p>
+                      </div>
+                    </RouterLink>
+                  </li>
+                </ul>
+              </section>
+            </div>
+
+            <div
+              ref="sentinel"
+              class="py-6 text-center text-sm text-neutral-400"
+              aria-live="polite"
+            >
+              <p v-if="loading">正在加载活动…</p>
+              <div v-else-if="hasFailed">
+                <p>有活动暂时无法加载。</p>
+                <button type="button" class="mt-2 text-white underline" @click="loadMore(true)">
+                  重试
+                </button>
+              </div>
+              <p v-else-if="!hasActivities">没有找到符合条件的活动。</p>
+              <button
+                v-else-if="hasMore"
+                type="button"
+                class="text-white underline"
+                @click="loadMore()"
+              >
+                加载更多
+              </button>
+            </div>
+          </div>
+        </Transition>
+      </div>
     </div>
-
   </div>
 </template>
+
+<style scoped>
+.activity-view-enter-active,
+.activity-view-leave-active {
+  transition:
+    opacity 170ms ease,
+    transform 170ms ease;
+}
+
+.activity-view-enter-from,
+.activity-view-leave-to {
+  opacity: 0;
+  transform: translateY(0.45rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity-view-enter-active,
+  .activity-view-leave-active {
+    transition: none;
+  }
+}
+
+.filter-surface {
+  background: rgb(0 0 0 / 25%);
+}
+
+.filter-label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: white;
+}
+
+.filter-control {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.55rem;
+  color-scheme: dark;
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-radius: 0.75rem;
+  background: transparent;
+  padding: 0.35rem 0.65rem;
+  font-size: 0.875rem;
+}
+
+.filter-control option {
+  background: #171717;
+}
+
+.explore-hero {
+  --prism-top-colors:
+    radial-gradient(ellipse at 22% 0%, #8577ff 0%, transparent 55%),
+    radial-gradient(ellipse at 64% 68%, #efb44ed9 0%, #efb44e80 19%, transparent 43%),
+    radial-gradient(ellipse at 76% 100%, #df435e 0%, transparent 60%),
+    linear-gradient(128deg, #b63e88, #dc7936 38%, #7955d9 70%, #496ac8);
+  --prism-top-height: 100%;
+  --prism-top-opacity: 0.92;
+  --prism-top-mask:
+    radial-gradient(ellipse 98% 88% at 24% 0%, #000 70%, transparent 96%),
+    radial-gradient(ellipse 102% 99% at 75% -4%, #000 72%, transparent 96%);
+  --prism-top-background-size: 210% 170%;
+  --prism-top-duration: 8s;
+  --prism-top-y-start: 12%;
+  --prism-top-y-end: 88%;
+}
+</style>
