@@ -12,6 +12,8 @@ interface RequestOptions extends Omit<RequestInit, 'body'> {
   json?: unknown
   /** 允许直接返回 JSON 值，例如旧接口直接返回数组。默认要求标准响应结构。 */
   allowBareResponse?: boolean
+  /** 使用活动详情和个人活动接口约定的 Session Cookie。 */
+  session?: boolean
 }
 
 /** OpenAPI 中错误响应的内容。部分字段可能缺失，例如代理只返回了 HTTP 状态码。 */
@@ -64,12 +66,13 @@ export const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim() ?? ''
  */
 export async function request<T = unknown>(
   path: string,
-  { query, json, allowBareResponse = false, ...options }: RequestOptions = {},
+  { query, json, allowBareResponse = false, session = false, ...options }: RequestOptions = {},
 ): Promise<T> {
   // 完整的 HTTP(S) 地址可直接发请求。相对路径拼到后端地址后面，保留 /api 等路径前缀。
+  const base = apiBaseUrl || (session ? '/api' : '')
   const endpoint =
-    apiBaseUrl && !/^https?:\/\//i.test(path)
-      ? `${apiBaseUrl.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`
+    base && !/^https?:\/\//i.test(path)
+      ? `${base.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`
       : path
   const url = new URL(endpoint, window.location.href)
   // URLSearchParams 负责中文等字符的编码。已有同名参数由 query 覆盖，0 和 false 会保留。
@@ -83,8 +86,13 @@ export async function request<T = unknown>(
   if (json !== undefined && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
+  if (session && !['GET', 'HEAD', 'OPTIONS'].includes(options.method?.toUpperCase() ?? 'GET')) {
+    const csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content
+    if (csrfToken) headers.set('X-CSRF-Token', csrfToken)
+  }
   // options 中的 method、signal 等选项原样传给 fetch。未指定 method 时，fetch 默认用 GET。
   const response = await fetch(url, {
+    credentials: session ? 'include' : undefined,
     ...options,
     headers,
     body: json === undefined ? undefined : JSON.stringify(json),

@@ -340,7 +340,7 @@ watchEffect(
                 <ul class="grid gap-4" :class="{ 'lg:grid-cols-3': groups.length === 1 }">
                   <li v-for="activity in group.items" :key="activity.id">
                     <RouterLink
-                      :to="{ name: 'activity-detail', params: { activityId: activity.id } }"
+                      :to="{ name: 'activity-detail', params: { id: activity.id } }"
                       class="flex overflow-hidden rounded-xl border border-white/10 bg-neutral-900 transition-colors hover:border-white/30 hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-white"
                     >
                       <img

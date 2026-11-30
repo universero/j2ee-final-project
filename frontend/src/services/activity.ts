@@ -96,15 +96,17 @@ export async function fetchLandingActivities(
     throw new Error('热门活动接口返回了无效的活动列表')
   }
 
-  return activities.map(({ id, title, coverImageUrl, coverUrl }) => ({
+  return activities.map(({ id, title, titleFont, coverImageUrl, coverUrl }) => ({
     id,
     title,
+    titleFont,
     coverUrl: coverImageUrl?.trim() || coverUrl?.trim() || '/images/landing-party.png',
   }))
 }
 
 interface HotActivityCover {
-  id: number
+  id: SimpleActivity['id']
+  titleFont?: string
   title: string
   coverImageUrl?: string | null
   /** 旧首页接口使用的图片字段。 */
@@ -121,14 +123,18 @@ function isHotActivity(activity: unknown): activity is HotActivityCover {
     'title' in activity &&
     typeof activity.title === 'string' &&
     activity.title.trim() !== '' &&
+    (!('titleFont' in activity) || typeof activity.titleFont === 'string') &&
     (!('coverImageUrl' in activity) ||
       activity.coverImageUrl === null ||
       typeof activity.coverImageUrl === 'string') &&
-    (!('coverUrl' in activity) || activity.coverUrl === null || typeof activity.coverUrl === 'string')
+    (!('coverUrl' in activity) ||
+      activity.coverUrl === null ||
+      typeof activity.coverUrl === 'string')
   )
 }
 
-export type ActivityCategory = 'LECTURE' | 'COMPETITION' | 'SPORTS' | 'CLUB' | 'VOLUNTEER' | 'ART' | 'OTHER'
+export type ActivityCategory =
+  'LECTURE' | 'COMPETITION' | 'SPORTS' | 'CLUB' | 'VOLUNTEER' | 'ART' | 'OTHER'
 
 /** GET /activities 的筛选条件，日期按 YYYY-MM-DD 传给后端。 */
 export interface ActivityFilters {
@@ -191,7 +197,30 @@ export async function listActivities(
   return listMockActivities(filters, pageSize)
 }
 
-export async function getActivityDetail(id: string, signal?: AbortSignal): Promise<ActivityDetail> {
+export function fetchActivity(id: number, signal?: AbortSignal): Promise<Activity> {
+  return request(`/activities/${id}`, { signal, session: true, allowBareResponse: true })
+}
+
+export function registerActivity(id: number): Promise<Activity> {
+  return request(`/activities/${id}/registrations`, {
+    method: 'POST',
+    session: true,
+    allowBareResponse: true,
+  })
+}
+
+export function cancelActivityRegistration(id: number): Promise<Activity> {
+  return request(`/activities/${id}/registrations/me`, {
+    method: 'DELETE',
+    session: true,
+    allowBareResponse: true,
+  })
+}
+
+export async function getActivityDetail(
+  id: string,
+  signal?: AbortSignal,
+): Promise<ActivityDetail | Activity> {
   // 示例使用负数 ID，和接口中大于零的真实活动 ID 区分。
   if (import.meta.env.DEV && /^-[1-9]\d*$/.test(id)) {
     const { findMockActivity } = await import('@/mocks/activities')
@@ -200,5 +229,5 @@ export async function getActivityDetail(id: string, signal?: AbortSignal): Promi
     return activity
   }
 
-  return request<ActivityDetail>(`/activities/${encodeURIComponent(id)}`, { signal })
+  return fetchActivity(Number(id), signal)
 }

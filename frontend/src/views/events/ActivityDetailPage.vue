@@ -36,7 +36,10 @@ const localDemo = computed(
     activityDemoMode &&
     (route.params.id === 'demo' || String(route.params.id).startsWith('local-')),
 )
-const demo = computed(() => route.params.id === 'demo' || localDemo.value)
+const exploreDemo = computed(
+  () => import.meta.env.DEV && /^-[1-9]\d*$/.test(String(route.params.id)),
+)
+const demo = computed(() => route.params.id === 'demo' || localDemo.value || exploreDemo.value)
 const now = ref(Date.now())
 let offset = 0
 let controller: AbortController | undefined
@@ -157,6 +160,23 @@ async function load() {
   imageFailed.value = false
   activity.value = null
   try {
+    if (exploreDemo.value) {
+      const { findMockActivity } = await import('@/mocks/activities')
+      const sample = findMockActivity(String(route.params.id))
+      if (current !== version || controller.signal.aborted) return
+      if (!sample) throw new ApiError(404)
+      setActivity({
+        ...demoActivity(),
+        ...sample,
+        coverUrl: sample.coverImageUrl || '/images/landing-party.png',
+        organizer: { name: '校园活动演示' },
+        categoryId: 0,
+        registrationStart: new Date(Date.parse(sample.startTime) - 7 * 86400000).toISOString(),
+        registrationEnd: sample.startTime,
+        capacity: Math.max(120, sample.participantCount),
+      })
+      return
+    }
     if (demo.value) {
       setActivity(localDemo.value ? getLocalDetail(String(route.params.id)) : demoActivity())
       return

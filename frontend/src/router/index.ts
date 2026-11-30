@@ -76,12 +76,6 @@ const routes = [
         component: ExplorePage,
       },
       {
-        path: 'activities/:activityId',
-        name: 'activity-detail',
-        component: ActivityDetailPage,
-        props: true,
-      },
-      {
         path: 'home',
         name: 'home',
         component: HomePage,

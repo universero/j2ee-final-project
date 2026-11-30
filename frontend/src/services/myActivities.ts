@@ -111,7 +111,8 @@ export async function getMyActivities(): Promise<{
   joined: ActivityListItem[]
   created: ActivityListItem[]
 }> {
-  if (!activityDemoMode) return request('/me/activities')
+  if (!activityDemoMode)
+    return request('/me/activities', { session: true, allowBareResponse: true })
   const db = readDemo()
   return {
     joined: db.events
@@ -124,7 +125,11 @@ export async function getMyActivities(): Promise<{
   }
 }
 export async function getOwnedActivity(id: string): Promise<OwnedActivity> {
-  if (!activityDemoMode) return request(`/me/activities/${id}`)
+  if (!activityDemoMode)
+    return request(`/me/activities/${encodeURIComponent(id)}`, {
+      session: true,
+      allowBareResponse: true,
+    })
   const event = readDemo().events.find((e) => e.id === id && e.id !== 'demo')
   if (!event) throw new Error('草稿不存在，或不属于当前用户。')
   return { ...emptyActivityForm(), ...event }
@@ -136,10 +141,11 @@ export async function saveOwnedActivity(
 ): Promise<OwnedActivity> {
   if (!activityDemoMode) {
     // Save and publish atomically; a draft does not become public until validation succeeds.
-    return request(id ? `/me/activities/${id}` : '/me/activities', {
+    return request(id ? `/me/activities/${encodeURIComponent(id)}` : '/me/activities', {
       method: id ? 'PUT' : 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...form, publishStatus: publish ? 'published' : 'draft' }),
+      session: true,
+      allowBareResponse: true,
+      json: { ...form, publishStatus: publish ? 'published' : 'draft' },
     })
   }
   const db = readDemo()

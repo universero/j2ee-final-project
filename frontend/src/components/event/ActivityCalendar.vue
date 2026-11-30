@@ -244,7 +244,7 @@ onUnmounted(() => {
             >
               <li v-for="activity in day.activities" :key="activity.id" class="min-w-0">
                 <RouterLink
-                  :to="{ name: 'activity-detail', params: { activityId: activity.id } }"
+                  :to="{ name: 'activity-detail', params: { id: activity.id } }"
                   :aria-describedby="
                     preview?.activity.id === activity.id ? 'calendar-activity-preview' : undefined
                   "
