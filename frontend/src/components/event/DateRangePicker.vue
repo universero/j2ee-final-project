@@ -40,7 +40,7 @@ const cells = computed(() => {
   })
 })
 function summary(value: string) {
-  return value ? value.replace('T', ' ').replaceAll('-', ' / ') : '未设置'
+  return value ? value.replace('T', ' ').replace(/-/g, ' / ') : '未设置'
 }
 async function show() {
   if (props.disabled) return

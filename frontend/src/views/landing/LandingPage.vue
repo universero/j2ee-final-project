@@ -75,7 +75,7 @@ onUnmounted(() => eventsRequest.abort())
 <template>
   <div class="bg-[#0a0a0a] text-white">
     <main>
-      <div class="hero-shell">
+      <div class="hero-shell prism-top">
         <header
           class="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-x-5 gap-y-3 px-5 py-5 sm:px-10 lg:px-16"
         >
@@ -306,24 +306,9 @@ onUnmounted(() => eventsRequest.abort())
 }
 
 .hero-shell {
-  --prism: linear-gradient(110deg, #f5a9d2, #c5b4ff, #a5d9ff, #ffd1a4, #f5a9d2);
-  position: relative;
-  isolation: isolate;
   display: flex;
   min-height: 80svh;
   flex-direction: column;
-}
-
-.hero-shell::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 auto;
-  height: 11rem;
-  background-image: var(--prism);
-  mask-image: linear-gradient(#000 0%, transparent 95%);
-  opacity: 0.34;
-  pointer-events: none;
-  content: '';
 }
 
 .prism-text {
@@ -342,30 +327,11 @@ onUnmounted(() => eventsRequest.abort())
   box-shadow: 0 0 1.25rem #f5a9d250;
 }
 
-.hero-shell::before,
 .prism-text,
 .prism-button,
 .hero-photo {
   background-size: 240% 100%;
-  animation: prism-drift 12s ease-in-out infinite alternate;
-}
-
-@keyframes prism-drift {
-  from {
-    background-position: 0% 50%;
-  }
-  to {
-    background-position: 100% 50%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-shell::before,
-  .prism-text,
-  .prism-button,
-  .hero-photo {
-    animation: none;
-  }
+  animation: var(--prism-animation);
 }
 
 .hero-photo img {

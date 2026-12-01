@@ -6,7 +6,7 @@ const username = ref('User')
 </script>
 
 <template>
-  <div class="min-h-screen bg-neutral-950 p-8 text-white">
+  <div class="min-h-screen bg-neutral-950 p-8 pl-[calc(var(--app-sidebar-width)+2rem)] text-white">
     <h1 class="text-3xl font-bold">
       Welcome back, {{ username }}!
     </h1>
