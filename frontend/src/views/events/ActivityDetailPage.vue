@@ -419,7 +419,7 @@ watch(() => route.params.id, load, { immediate: true })
   text-decoration: none;
 }
 .top-star {
-  color: #d5fa72;
+  color: #c6b2df;
   font-size: 22px;
   margin-left: 16px;
 }
@@ -516,7 +516,7 @@ h1 {
   font-weight: 600;
 }
 .about-section h2 span {
-  color: #d4f77a;
+  color: #c6b2df;
 }
 .about-section > p {
   white-space: pre-line;
@@ -591,7 +591,7 @@ h1 {
 }
 .spots {
   margin-left: auto;
-  color: #d5f57c;
+  color: #c6b2df;
 }
 .capacity-track {
   height: 3px;
@@ -602,7 +602,7 @@ h1 {
 }
 .capacity-track span {
   display: block;
-  background: #d5f57c;
+  background: #c6b2df;
   height: 100%;
 }
 .primary-button {
@@ -610,8 +610,8 @@ h1 {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  background: #d5f57c;
-  color: #202516;
+  background: #c6b2df;
+  color: #242028;
   font-size: 15px;
   font-weight: 700;
   border: 0;
@@ -624,13 +624,13 @@ h1 {
     transform 0.2s;
 }
 .primary-button:hover:not(:disabled) {
-  background: #e2ffaa;
+  background: #dac4ff;
   transform: translateY(-1px);
 }
 .primary-button:disabled {
   cursor: default;
-  background: #30332b;
-  color: #b1ba9b;
+  background: #302a38;
+  color: #b5a8c5;
 }
 .cancel-button {
   display: block;

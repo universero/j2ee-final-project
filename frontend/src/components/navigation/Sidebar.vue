@@ -34,7 +34,7 @@ const navigation = [
   <aside
     class="app-sidebar absolute inset-y-0 left-0 z-10 grid grid-cols-[minmax(0,1fr)] grid-rows-[1fr_auto_1fr]"
   >
-    <RouterLink to="/home" aria-label="Actiful" class="sidebar-brand sidebar-row self-start">
+    <RouterLink to="/" aria-label="Actiful 首页" class="sidebar-brand sidebar-row self-start">
       <span class="sidebar-icon">
         <img src="/images/actiful-mark.webp" width="28" height="28" alt="" />
       </span>

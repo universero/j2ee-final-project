@@ -480,9 +480,9 @@ onBeforeRouteLeave(() => {
   cursor: pointer;
 }
 .publish-button {
-  background: #d5f57c;
+  background: #c6b2df;
   color: #202516;
-  border-color: #d5f57c;
+  border-color: #c6b2df;
   font-weight: 700;
 }
 button:disabled {
@@ -717,7 +717,7 @@ label select {
   opacity: 0;
 }
 .upload-button:focus-within {
-  outline: 2px solid #d5f57c;
+  outline: 2px solid #c6b2df;
 }
 .preset-covers {
   display: flex;
@@ -757,7 +757,7 @@ label select {
 }
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid #d5f57c;
+  outline: 2px solid #c6b2df;
   outline-offset: 4px;
 }
 @media (max-width: 850px) {

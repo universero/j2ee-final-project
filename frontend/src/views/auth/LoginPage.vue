@@ -21,13 +21,13 @@ const password = ref('')
 
     <p class="mt-2 text-sm text-neutral-400">Log in to continue</p>
 
-    <div v-if="activityDemoMode" class="mt-6 rounded-xl border border-lime-200/30 p-5">
+    <div v-if="activityDemoMode" class="mt-6 rounded-xl border border-purple-200/30 p-5">
       <p class="text-sm leading-7 text-neutral-300">
         本地演示登录：不验证身份，也不会发送邮箱或密码。
       </p>
       <button
         type="button"
-        class="mt-4 w-full rounded-lg bg-lime-200 p-3 font-bold text-neutral-900"
+        class="mt-4 w-full rounded-lg bg-purple-200 p-3 font-bold text-neutral-900"
         @click="demoLogin"
       >
         以演示账号继续

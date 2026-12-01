@@ -51,7 +51,7 @@ onMounted(load)
         <h1>我的活动<span>✱</span></h1>
         <p>想去的活动，和你发起的热闹，都在这里。</p>
       </div>
-      <RouterLink to="/create" class="lime-button"><Plus :size="18" />创建活动</RouterLink>
+      <RouterLink to="/create" class="primary-button"><Plus :size="18" />创建活动</RouterLink>
     </header>
     <p v-if="activityDemoMode" class="mode-banner">
       演示模式 · 活动与报名保存在当前浏览器，不会发布到真实服务器。
@@ -184,7 +184,7 @@ h1 {
   margin: 16px 0;
 }
 h1 span {
-  color: #d5f57c;
+  color: #c6b2df;
   margin-left: 18px;
 }
 .page-header p,
@@ -193,12 +193,12 @@ h1 span {
   color: #93918b;
   line-height: 1.8;
 }
-.lime-button {
+.primary-button {
   display: inline-flex;
   align-items: center;
   gap: 9px;
   padding: 14px 22px;
-  background: #d5f57c;
+  background: #c6b2df;
   color: #202516;
   border-radius: 9px;
   font-size: 13px;
@@ -214,7 +214,7 @@ h1 span {
   font-size: 12px;
 }
 .success-message {
-  color: #d5f57c;
+  color: #c6b2df;
   font-size: 13px;
   margin-top: 20px;
 }
@@ -251,7 +251,7 @@ h1 span {
   margin: 10px 0 22px;
 }
 .icon-button {
-  color: #d5f57c;
+  color: #c6b2df;
 }
 .filter-bar {
   display: flex;
@@ -307,7 +307,7 @@ h1 span {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: #d5f57c;
+  color: #c6b2df;
   font-size: 12px;
   margin-top: 10px;
   cursor: pointer;
@@ -345,7 +345,7 @@ h1 span {
   flex-shrink: 0;
 }
 .activity-item:hover h3 {
-  color: #d5f57c;
+  color: #c6b2df;
 }
 .page-footer {
   border-top: 1px solid #ffffff15;
@@ -374,7 +374,7 @@ h1 span {
 }
 a:focus-visible,
 button:focus-visible {
-  outline: 2px solid #d5f57c;
+  outline: 2px solid #c6b2df;
   outline-offset: 5px;
 }
 @media (max-width: 800px) {
@@ -391,7 +391,7 @@ button:focus-visible {
   .page-header {
     align-items: flex-start;
   }
-  .lime-button {
+  .primary-button {
     padding: 11px;
     font-size: 11px;
   }
