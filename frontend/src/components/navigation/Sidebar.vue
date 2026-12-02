@@ -18,7 +18,7 @@ const navigation = [
     icon: Compass,
   },
   {
-    name: '我的活动',
+    name: 'My Actiful',
     path: '/me/activities',
     icon: Ticket,
   },
@@ -31,191 +31,148 @@ const navigation = [
 </script>
 
 <template>
-  <aside class="sidebar-rail" aria-label="主导航">
-    <div class="sidebar-panel">
-      <RouterLink to="/home" class="sidebar-brand" aria-label="Actiful 首页">
-        <span class="brand-symbol" aria-hidden="true">a<span>✱</span></span>
-        <span class="sidebar-label brand-name">Actiful</span>
+  <aside
+    class="app-sidebar absolute inset-y-0 left-0 z-10 grid grid-cols-[minmax(0,1fr)] grid-rows-[1fr_auto_1fr]"
+  >
+    <RouterLink to="/" aria-label="Actiful 首页" class="sidebar-brand sidebar-row self-start">
+      <span class="sidebar-icon">
+        <img src="/images/actiful-mark.webp" width="28" height="28" alt="" />
+      </span>
+      <span aria-hidden="true" class="sidebar-label text-[1.75rem] font-black tracking-tight"
+        >Actiful</span
+      >
+    </RouterLink>
+
+    <nav aria-label="App navigation" class="grid gap-3">
+      <RouterLink
+        v-for="item in navigation"
+        :key="item.path"
+        :to="item.path"
+        :aria-label="item.name"
+        class="sidebar-row sidebar-link"
+        :class="{ 'sidebar-link--active': route.path === item.path }"
+        :aria-current="route.path === item.path ? 'page' : undefined"
+      >
+        <span class="sidebar-icon">
+          <component :is="item.icon" :size="28" :stroke-width="2" fill="none" aria-hidden="true" />
+        </span>
+        <span aria-hidden="true" class="sidebar-label">{{ item.name }}</span>
       </RouterLink>
-      <nav class="sidebar-navigation" aria-label="功能导航">
-        <RouterLink
-          v-for="item in navigation"
-          :key="item.path"
-          :to="item.path"
-          :aria-label="item.name"
-          class="sidebar-link"
-          :class="{
-            active:
-              route.path === item.path || (item.path === '/create' && route.path.endsWith('/edit')),
-          }"
-          :aria-current="route.path === item.path ? 'page' : undefined"
-        >
-          <span class="sidebar-icon"><component :is="item.icon" :size="22" /></span>
-          <span class="sidebar-label">{{ item.name }}</span>
-        </RouterLink>
-      </nav>
-      <div class="sidebar-account">
-        <RouterLink to="/login" class="sidebar-link" aria-label="登录">
-          <span class="sidebar-icon"><UserRound :size="22" /></span
-          ><span class="sidebar-label">登录</span>
-        </RouterLink>
-      </div>
+    </nav>
+
+    <div class="sidebar-footer self-end">
+      <RouterLink to="/login" aria-label="Log in" class="sidebar-row sidebar-link">
+        <span class="sidebar-icon">
+          <UserRound :size="28" :stroke-width="2" fill="none" aria-hidden="true" />
+        </span>
+        <span aria-hidden="true" class="sidebar-label">Log in</span>
+      </RouterLink>
     </div>
   </aside>
 </template>
 
 <style scoped>
-/* Reserve a narrow rail. Expand over the page so content never jumps on hover. */
-.sidebar-rail {
-  position: relative;
-  flex: 0 0 64px;
-  width: 64px;
-  height: 100%;
-  z-index: 30;
-}
-.sidebar-panel {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 64px;
+.app-sidebar {
+  --sidebar-icon-size: 3.375rem;
+  --sidebar-inset: calc((var(--app-sidebar-width) - var(--sidebar-icon-size)) / 2);
+  width: var(--app-sidebar-width);
   overflow: hidden;
-  background: #101010;
-  border-right: 1px solid #ffffff15;
-  transition:
-    width 220ms ease,
-    box-shadow 220ms ease;
-  color: #aaa8a4;
+  border-right: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(4px);
+  transition: width 220ms ease-out;
 }
-.sidebar-brand {
-  position: absolute;
-  top: 14px;
-  left: 8px;
-  height: 48px;
+
+.app-sidebar:has(.sidebar-row:focus-visible) {
+  width: min(13rem, 72vw);
+}
+
+.sidebar-row {
   display: flex;
   align-items: center;
+  min-width: 0;
+  min-height: var(--sidebar-icon-size);
+  margin-inline: var(--sidebar-inset);
+  border-radius: 0.75rem;
   white-space: nowrap;
-  color: #d5f57c;
-  text-decoration: none;
 }
-.brand-symbol {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  flex: 0 0 48px;
-  width: 48px;
-  font-size: 34px;
-  font-weight: 900;
-  letter-spacing: -3px;
-}
-.brand-symbol span {
-  font-size: 16px;
-  letter-spacing: 0;
-}
-.brand-name {
-  font-size: 23px;
-  font-weight: 800;
-  letter-spacing: -1px;
-  color: #f2f0e8;
-}
-.sidebar-navigation {
-  position: absolute;
-  top: 50%;
-  left: 8px;
-  right: 8px;
-  transform: translateY(-50%);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.sidebar-link {
-  display: flex;
-  align-items: center;
-  min-height: 48px;
-  border-radius: 9px;
-  white-space: nowrap;
-  text-decoration: none;
-  transition:
-    background 160ms ease,
-    color 160ms ease;
-}
-.sidebar-icon {
-  flex: 0 0 48px;
-  width: 48px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-.sidebar-label {
-  opacity: 0;
-  visibility: hidden;
-  transform: translateX(-6px);
-  transition:
-    opacity 160ms ease,
-    transform 160ms ease,
-    visibility 160ms;
-  font-size: 14px;
-  font-weight: 550;
-  padding-left: 10px;
-  padding-right: 18px;
-}
-.sidebar-link:hover {
-  background: #ffffff0b;
-  color: white;
-}
-.sidebar-link.active {
-  background: #ffffff12;
-  color: #d5f57c;
-}
-.sidebar-account {
-  position: absolute;
-  bottom: 12px;
-  left: 8px;
-  right: 8px;
-  border-top: 1px solid #ffffff15;
-  padding-top: 12px;
-}
-.sidebar-panel:focus-within {
-  width: 208px;
-  box-shadow: 12px 0 28px #0002;
-}
-.sidebar-panel:focus-within .sidebar-label {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-}
-.sidebar-brand:focus-visible,
-.sidebar-link:focus-visible {
-  outline: 2px solid #d5f57c;
+
+.sidebar-row:focus-visible {
+  outline: 2px solid #e8d1fb;
   outline-offset: -2px;
 }
-@media (hover: hover) and (pointer: fine) {
-  .sidebar-panel:hover {
-    width: 208px;
-    box-shadow: 12px 0 28px #0002;
+
+.sidebar-brand {
+  margin-block-start: 0.625rem;
+}
+
+.sidebar-icon {
+  display: grid;
+  width: var(--sidebar-icon-size);
+  height: var(--sidebar-icon-size);
+  flex: 0 0 var(--sidebar-icon-size);
+  place-items: center;
+}
+
+/* Use a single outline so internal paths never create solid shapes. */
+.sidebar-link .sidebar-icon > svg {
+  grid-area: 1 / 1;
+}
+
+.sidebar-label {
+  opacity: 0;
+  transform: translateX(-0.35rem);
+  transition:
+    opacity 160ms ease,
+    transform 200ms ease-out;
+}
+
+.app-sidebar:has(.sidebar-row:focus-visible) .sidebar-label {
+  opacity: 1;
+  transform: none;
+}
+
+.sidebar-link {
+  color: var(--foreground);
+  font-size: 1rem;
+  font-weight: 650;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+
+.sidebar-link:hover,
+.sidebar-link--active {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.sidebar-link--active {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.sidebar-footer {
+  margin-inline: var(--sidebar-inset);
+  padding-block: 0.65rem;
+  border-top: 1px solid var(--border);
+}
+
+.sidebar-footer .sidebar-row {
+  margin-inline: 0;
+}
+
+@media (hover: hover) {
+  .app-sidebar:hover {
+    width: min(13rem, 72vw);
   }
-  .sidebar-panel:hover .sidebar-label {
+
+  .app-sidebar:hover .sidebar-label {
     opacity: 1;
-    visibility: visible;
     transform: none;
   }
 }
-@media (max-height: 420px) {
-  .sidebar-navigation {
-    gap: 2px;
-  }
-  .sidebar-link {
-    min-height: 38px;
-  }
-  .sidebar-brand {
-    top: 2px;
-    height: 40px;
-  }
-  .sidebar-account {
-    bottom: 2px;
-    padding-top: 4px;
-  }
-}
+
 @media (prefers-reduced-motion: reduce) {
-  .sidebar-panel,
+  .app-sidebar,
   .sidebar-label,
   .sidebar-link {
     transition: none;

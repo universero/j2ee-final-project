@@ -1,10 +1,10 @@
 // Demo session only. Real authentication remains a backend integration task.
 const key = 'actiful.demo.signed-in'
 export function hasDemoSession() {
-  return sessionStorage.getItem(key) === 'true'
+  return window.sessionStorage.getItem(key) === 'true'
 }
 export function startDemoSession() {
-  sessionStorage.setItem(key, 'true')
+  window.sessionStorage.setItem(key, 'true')
 }
 export function safeReturnPath(value: unknown) {
   if (
@@ -16,4 +16,8 @@ export function safeReturnPath(value: unknown) {
   )
     return '/home'
   return value
+}
+
+export function endDemoSession() {
+  window.sessionStorage.removeItem(key)
 }

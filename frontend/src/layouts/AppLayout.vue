@@ -14,12 +14,19 @@ watch(
 </script>
 
 <template>
-  <div class="app-shell flex overflow-hidden bg-neutral-950 text-white">
+  <div
+    class="app-shell flex overflow-hidden bg-neutral-950 text-white [--app-sidebar-width:4rem] sm:[--app-sidebar-width:4.55rem]"
+  >
     <!-- 左侧导航栏 -->
     <Sidebar />
 
     <!-- 右侧内容 -->
-    <div class="flex min-w-0 flex-1 flex-col">
+    <div
+      class="flex min-w-0 flex-1 flex-col"
+      :class="{
+        'ml-[var(--app-sidebar-width)]': route.name !== 'explore' && route.name !== 'home',
+      }"
+    >
       <!-- 当前路由页面 -->
       <main ref="scrollContainer" class="app-scroll min-h-0 flex-1 overflow-y-auto">
         <RouterView :key="route.path" />

@@ -48,10 +48,10 @@ onMounted(load)
     <header class="page-header">
       <div>
         <span class="eyebrow">YOUR NEXT GOOD TIME</span>
-        <h1>我的活动<span>✱</span></h1>
+        <h1>My Actiful<span>✱</span></h1>
         <p>想去的活动，和你发起的热闹，都在这里。</p>
       </div>
-      <RouterLink to="/create" class="lime-button"><Plus :size="18" />创建活动</RouterLink>
+      <RouterLink to="/create" class="primary-button"><Plus :size="18" />创建活动</RouterLink>
     </header>
     <p v-if="activityDemoMode" class="mode-banner">
       演示模式 · 活动与报名保存在当前浏览器，不会发布到真实服务器。
@@ -77,7 +77,6 @@ onMounted(load)
             <Ticket :size="20" />我报名的<span>{{ joined.length }}</span>
           </h2>
         </div>
-        <p class="section-intro">留一点时间，给期待中的见面。</p>
         <div v-if="!joined.length" class="empty-card">
           <Ticket :size="28" />
           <h3>下一场活动，还在等你</h3>
@@ -113,7 +112,6 @@ onMounted(load)
             ><Plus :size="20"
           /></RouterLink>
         </div>
-        <p class="section-intro">从一个想法，开始一场好时光。</p>
         <div class="filter-bar" role="group" aria-label="我创建的活动筛选">
           <button
             :class="{ selected: filter === 'published' }"
@@ -163,8 +161,8 @@ onMounted(load)
 .my-page {
   min-height: 100%;
   padding: 60px 6%;
-  background: radial-gradient(ellipse at 90% 0%, #b7a1db0e, transparent 50%), #141414;
-  color: #f3f0e9;
+  background: radial-gradient(ellipse at 90% 0%, #b7a1db0e, transparent 50%), var(--background);
+  color: var(--foreground);
 }
 .page-header {
   display: flex;
@@ -175,7 +173,7 @@ onMounted(load)
 .eyebrow {
   font-size: 10px;
   letter-spacing: 2.5px;
-  color: #a79aba;
+  color: var(--accent-text);
 }
 h1 {
   font-size: 48px;
@@ -184,21 +182,21 @@ h1 {
   margin: 16px 0;
 }
 h1 span {
-  color: #d5f57c;
+  color: var(--accent-text);
   margin-left: 18px;
 }
 .page-header p,
 .section-intro {
   font-size: 13px;
-  color: #93918b;
+  color: var(--muted);
   line-height: 1.8;
 }
-.lime-button {
+.primary-button {
   display: inline-flex;
   align-items: center;
   gap: 9px;
   padding: 14px 22px;
-  background: #d5f57c;
+  background: #c6b2df;
   color: #202516;
   border-radius: 9px;
   font-size: 13px;
@@ -210,11 +208,11 @@ h1 span {
   border: 1px solid #cab4ed30;
   padding: 13px 17px;
   border-radius: 8px;
-  color: #c3b2d7;
+  color: var(--accent-text);
   font-size: 12px;
 }
 .success-message {
-  color: #d5f57c;
+  color: var(--accent-text);
   font-size: 13px;
   margin-top: 20px;
 }
@@ -225,6 +223,7 @@ h1 span {
   margin-top: 50px;
 }
 .section-heading {
+  margin-bottom: 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -239,26 +238,26 @@ h1 span {
 }
 .section-heading h2 > span {
   font-size: 12px;
-  color: #88857f;
-  border: 1px solid #ffffff20;
+  color: var(--muted);
+  border: 1px solid var(--border);
   border-radius: 30px;
   padding: 2px 8px;
 }
 .section-heading svg {
-  color: #ccb5e8;
+  color: var(--accent-text);
 }
 .section-intro {
   margin: 10px 0 22px;
 }
 .icon-button {
-  color: #d5f57c;
+  color: var(--accent-text);
 }
 .filter-bar {
   display: flex;
   gap: 6px;
   margin-bottom: 20px;
   padding: 5px;
-  border: 1px solid #ffffff15;
+  border: 1px solid var(--border);
   border-radius: 10px;
   width: max-content;
 }
@@ -268,17 +267,17 @@ h1 span {
   gap: 7px;
   padding: 8px 13px;
   font-size: 12px;
-  color: #96928d;
+  color: var(--muted);
   border-radius: 6px;
   cursor: pointer;
 }
 .filter-bar button.selected {
-  background: #ffffff0e;
-  color: #eee9e2;
+  background: var(--surface-hover);
+  color: var(--foreground);
 }
 .filter-bar button span {
   font-size: 10px;
-  color: #a99ab9;
+  color: var(--accent-text);
 }
 .empty-card {
   display: flex;
@@ -286,20 +285,20 @@ h1 span {
   align-items: center;
   justify-content: center;
   min-height: 260px;
-  border: 1px dashed #ffffff20;
+  border: 1px dashed var(--border);
   border-radius: 14px;
   padding: 24px;
   text-align: center;
-  color: #a99aba;
+  color: var(--accent-text);
 }
 .empty-card h3 {
   font-size: 16px;
-  color: #dfdad0;
+  color: var(--foreground);
   margin-top: 20px;
 }
 .empty-card p {
   font-size: 12px;
-  color: #918e87;
+  color: var(--muted);
   margin: 12px 0;
   line-height: 1.8;
 }
@@ -307,7 +306,7 @@ h1 span {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: #d5f57c;
+  color: var(--accent-text);
   font-size: 12px;
   margin-top: 10px;
   cursor: pointer;
@@ -317,7 +316,7 @@ h1 span {
   align-items: center;
   gap: 18px;
   padding: 17px 0;
-  border-bottom: 1px solid #ffffff15;
+  border-bottom: 1px solid var(--border);
 }
 .activity-item img {
   width: 82px;
@@ -338,23 +337,23 @@ h1 span {
 }
 .item-state {
   font-size: 10px;
-  color: #bba7d2;
+  color: var(--accent-text);
 }
 .activity-item > svg {
-  color: #a09b91;
+  color: var(--muted);
   flex-shrink: 0;
 }
 .activity-item:hover h3 {
-  color: #d5f57c;
+  color: var(--accent-text);
 }
 .page-footer {
-  border-top: 1px solid #ffffff15;
+  border-top: 1px solid var(--border);
   margin-top: 90px;
   padding-top: 23px;
   display: flex;
   justify-content: space-between;
   font-size: 9px;
-  color: #7d7973;
+  color: var(--muted);
   letter-spacing: 1.5px;
 }
 .loading {
@@ -362,7 +361,7 @@ h1 span {
   display: flex;
   gap: 12px;
   justify-content: center;
-  color: #a89bb8;
+  color: var(--accent-text);
 }
 .spin {
   animation: spin 1s linear infinite;
@@ -374,7 +373,7 @@ h1 span {
 }
 a:focus-visible,
 button:focus-visible {
-  outline: 2px solid #d5f57c;
+  outline: 2px solid #c6b2df;
   outline-offset: 5px;
 }
 @media (max-width: 800px) {
@@ -391,7 +390,7 @@ button:focus-visible {
   .page-header {
     align-items: flex-start;
   }
-  .lime-button {
+  .primary-button {
     padding: 11px;
     font-size: 11px;
   }

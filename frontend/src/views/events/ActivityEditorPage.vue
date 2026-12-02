@@ -213,7 +213,7 @@ onBeforeRouteLeave(() => {
   <div class="editor-page">
     <header class="editor-top">
       <RouterLink to="/me/activities" class="back-link"
-        ><ArrowLeft :size="17" />我的活动</RouterLink
+        ><ArrowLeft :size="17" />My Actiful</RouterLink
       >
       <div class="editor-actions">
         <button class="draft-button" :disabled="busy || loading || loadFailed" @click="save(false)">
@@ -480,9 +480,9 @@ onBeforeRouteLeave(() => {
   cursor: pointer;
 }
 .publish-button {
-  background: #d5f57c;
+  background: #c6b2df;
   color: #202516;
-  border-color: #d5f57c;
+  border-color: #c6b2df;
   font-weight: 700;
 }
 button:disabled {
@@ -717,7 +717,7 @@ label select {
   opacity: 0;
 }
 .upload-button:focus-within {
-  outline: 2px solid #d5f57c;
+  outline: 2px solid #c6b2df;
 }
 .preset-covers {
   display: flex;
@@ -757,7 +757,7 @@ label select {
 }
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid #d5f57c;
+  outline: 2px solid #c6b2df;
   outline-offset: 4px;
 }
 @media (max-width: 850px) {
@@ -825,34 +825,34 @@ a:focus-visible {
   }
 }
 
-/* White editor surface; other application pages keep their existing theme. */
+/* Follow the application theme for the editor and its controls. */
 .editor-page {
-  color: #252328;
-  background: #fff;
+  color: var(--foreground);
+  background: var(--surface);
 }
 .editor-top {
-  background: #fffffff5;
-  border-color: #e9e6eb;
+  background: var(--surface);
+  border-color: var(--border);
 }
 .back-link {
-  color: #514b56;
+  color: var(--foreground);
 }
 .editor-banner {
-  color: #756680;
-  border-color: #e6deed;
-  background: #faf8fc;
+  color: var(--accent-text);
+  border-color: var(--border);
+  background: var(--surface-soft);
 }
 .editor-eyebrow {
-  color: #94869f;
+  color: var(--muted);
 }
 .title-input {
-  color: #171519;
+  color: var(--foreground);
   font-size: clamp(38px, 4.6vw, 68px) !important;
   margin-bottom: 10px;
   line-height: 1.2 !important;
 }
 .title-input::placeholder {
-  color: #262129;
+  color: var(--muted);
   opacity: 1;
 }
 .font-options {
@@ -860,7 +860,7 @@ a:focus-visible {
   gap: 8px;
   overflow-x: auto;
   padding: 10px;
-  background: #f6f5f7;
+  background: var(--surface-soft);
   border-radius: 10px;
   margin: 0 0 24px;
 }
@@ -869,75 +869,75 @@ a:focus-visible {
   padding: 10px 16px;
   border: 1px solid transparent;
   border-radius: 30px;
-  background: #eae7ee;
-  color: #45404d;
+  background: var(--surface-hover);
+  color: var(--foreground);
   font-size: 16px;
   cursor: pointer;
 }
 .font-options button.selected {
-  border-color: #50465a;
-  background: #dfd9e8;
-  color: #1e1924;
+  border-color: var(--accent-text);
+  background: var(--surface-hover);
+  color: var(--foreground);
 }
 input,
 textarea,
 select {
-  background: #fafafa;
-  border-color: #e4e1e6;
-  color: #29242e;
-  color-scheme: light;
+  background: var(--surface-soft);
+  border-color: var(--border);
+  color: var(--foreground);
+  color-scheme: inherit;
 }
 select option,
 select optgroup {
-  background: #fff;
-  color: #29242e;
+  background: var(--surface);
+  color: var(--foreground);
 }
 label {
-  color: #79717e;
+  color: var(--muted);
 }
 .editor-section {
-  border-color: #e7e3e9;
+  border-color: var(--border);
 }
 .editor-section h2 {
-  color: #36303c;
+  color: var(--foreground);
 }
 .editor-section h2 svg {
-  color: #8b759e;
+  color: var(--accent-text);
 }
 .field-hint,
 .editor-footnote {
-  color: #8b838f;
+  color: var(--muted);
 }
 .field-error {
-  color: #bd4942;
+  color: var(--danger-text);
 }
 .cover-caption {
-  color: #95879f;
+  color: var(--muted);
 }
 .draft-button {
-  color: #4c4355;
-  border-color: #ded8e4;
-  background: #fff;
+  color: var(--foreground);
+  border-color: var(--border);
+  background: var(--surface);
 }
 .publish-button {
-  background: #29232f;
-  color: #fff;
-  border-color: #29232f;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
 }
 .upload-button {
-  color: #75617e;
-  border-color: #cfc6d6;
-  background: #faf8fc;
+  color: var(--accent-text);
+  border-color: var(--border);
+  background: var(--surface-soft);
 }
 .preset-covers button {
-  border-color: #d5cddc;
+  border-color: var(--border);
 }
 .time-section {
   border: 0;
   padding-top: 0;
 }
 .capacity-input {
-  color: #776d7f;
+  color: var(--muted);
 }
 @media (max-width: 640px) {
   .title-input {

@@ -12,3 +12,174 @@ body {
 body:has(.app-shell) {
   overflow: hidden;
 }
+
+:root {
+  scrollbar-color: #65616d #18171b;
+}
+
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar-track {
+    background-color: #18171b;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background-color: #65616d;
+  }
+}
+
+.prism-top {
+  --prism: var(
+    --prism-top-colors,
+    linear-gradient(110deg, #f5a9d2, #c5b4ff, #a5d9ff, #ffd1a4, #f5a9d2)
+  );
+  --prism-animation: prism-drift var(--prism-top-duration, 12s) ease-in-out infinite alternate;
+  position: relative;
+  isolation: isolate;
+}
+
+.prism-top::before,
+.prism-top--loop::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: var(--prism-top-height, 11rem);
+  background-image: var(--prism);
+  background-size: var(--prism-top-background-size, 240% 100%);
+  animation: var(--prism-animation);
+  mask-image: var(
+    --prism-top-mask,
+    linear-gradient(#000 var(--prism-top-fade-start, 0%), transparent 95%)
+  );
+  opacity: var(--prism-top-opacity, 0.34);
+  pointer-events: none;
+  content: '';
+}
+
+.prism-top--loop {
+  --prism-loop-duration: var(--prism-top-duration, 12s);
+}
+
+.prism-top--loop::before,
+.prism-top--loop::after {
+  animation:
+    prism-drift var(--prism-loop-duration) linear infinite,
+    prism-loop-fade var(--prism-loop-duration) linear infinite;
+}
+
+.prism-top--loop::after {
+  animation-delay: calc(var(--prism-loop-duration) * -0.5);
+}
+
+@keyframes prism-loop-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  25%,
+  75% {
+    opacity: var(--prism-top-opacity, 0.34);
+  }
+}
+
+@keyframes prism-drift {
+  from {
+    background-position: 0% var(--prism-top-y-start, 50%);
+  }
+  to {
+    background-position: 100% var(--prism-top-y-end, 50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prism-top {
+    --prism-animation: none;
+  }
+
+  .prism-top--loop::before {
+    animation: none;
+  }
+
+  .prism-top--loop::after {
+    content: none;
+  }
+}
+
+:root {
+  color-scheme: dark;
+  --background: #0a0a0a;
+  --surface: #101010;
+  --foreground: #f2f0e8;
+  --muted: #aaa8a4;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --background: #fafafa;
+  --surface: #ffffff;
+  --foreground: #171717;
+  --muted: #666;
+}
+html,
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+.theme-toggle {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid #8886;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--foreground);
+  cursor: pointer;
+  box-shadow: 0 4px 20px #0002;
+}
+.landing-wordmark {
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.07em;
+}
+[data-theme='light'] :is(.bg-black, .bg-neutral-950, .bg-neutral-900, .bg-\[\#0a0a0a\]) {
+  background-color: var(--background);
+}
+[data-theme='light'] .text-white {
+  color: var(--foreground);
+}
+[data-theme='light'] :is(.text-neutral-400, .text-neutral-300) {
+  color: var(--muted);
+}
+
+/* Shared surfaces for every app page, form and popover. */
+:root {
+  --border: #ffffff20;
+  --surface-soft: #1c1a20;
+  --surface-hover: #27242d;
+  --accent: #c6b2df;
+  --accent-ink: #242028;
+  --accent-text: #c6b2df;
+  --danger-text: #ffb4ad;
+}
+:root[data-theme='light'] {
+  --border: #ded8e4;
+  --surface-soft: #f5f2f8;
+  --surface-hover: #eae3f2;
+  --accent-text: #76528f;
+  --danger-text: #a73030;
+  scrollbar-color: #a399ad #f2eef5;
+}
+[data-theme='light'] .bg-neutral-800 {
+  background-color: var(--surface-soft);
+}
+[data-theme='light'] .border-white\/10,
+[data-theme='light'] .border-white\/20 {
+  border-color: var(--border);
+}
+[data-theme='light'] .hover\:bg-neutral-800:hover {
+  background-color: var(--surface-hover);
+}

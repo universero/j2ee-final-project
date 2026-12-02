@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { accountBackend, loginDevelopmentAccount } from '@/services/account'
 import { useRoute, useRouter } from 'vue-router'
 import { activityDemoMode } from '@/services/myActivities'
 import { safeReturnPath, startDemoSession } from '@/services/session'
@@ -11,6 +12,16 @@ async function demoLogin() {
   startDemoSession()
   await router.replace(safeReturnPath(route.query.redirect))
 }
+const developmentLogin = import.meta.env.DEV && accountBackend
+const selectedAccount = ref(1)
+async function backendLogin() {
+  try {
+    await loginDevelopmentAccount(selectedAccount.value)
+    await router.replace(safeReturnPath(route.query.redirect))
+  } catch (e) {
+    message.value = e instanceof Error ? e.message : '登录失败'
+  }
+}
 const email = ref('')
 const password = ref('')
 </script>
@@ -21,13 +32,29 @@ const password = ref('')
 
     <p class="mt-2 text-sm text-neutral-400">Log in to continue</p>
 
-    <div v-if="activityDemoMode" class="mt-6 rounded-xl border border-lime-200/30 p-5">
+    <div v-if="developmentLogin" class="mt-6 space-y-4">
+      <p class="text-sm text-neutral-400">本地开发登录（仅 dev 后端启用）</p>
+      <select
+        v-model="selectedAccount"
+        aria-label="选择开发账号"
+        class="w-full rounded-lg bg-neutral-800 p-3"
+      >
+        <option :value="1">张同学 · 学生账号</option>
+        <option :value="2">李老师 · 老师账号</option></select
+      ><button
+        class="w-full rounded-lg bg-purple-200 p-3 font-bold text-neutral-900"
+        @click="backendLogin"
+      >
+        登录
+      </button>
+    </div>
+    <div v-else-if="activityDemoMode" class="mt-6 rounded-xl border border-purple-200/30 p-5">
       <p class="text-sm leading-7 text-neutral-300">
         本地演示登录：不验证身份，也不会发送邮箱或密码。
       </p>
       <button
         type="button"
-        class="mt-4 w-full rounded-lg bg-lime-200 p-3 font-bold text-neutral-900"
+        class="mt-4 w-full rounded-lg bg-purple-200 p-3 font-bold text-neutral-900"
         @click="demoLogin"
       >
         以演示账号继续
@@ -35,7 +62,7 @@ const password = ref('')
     </div>
     <p v-if="message" role="status" class="mt-4 text-sm text-amber-200">{{ message }}</p>
     <form
-      v-if="!activityDemoMode"
+      v-if="!activityDemoMode && !developmentLogin"
       class="mt-8 space-y-5"
       @submit.prevent="message = '真实登录接口尚未接入，请等待后端联调。'"
     >
