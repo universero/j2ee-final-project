@@ -29,6 +29,9 @@ CREATE TABLE users (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '用户主键',
   email VARCHAR(191) NOT NULL COMMENT '登录邮箱，按当前排序规则忽略大小写唯一',
   name VARCHAR(50) NOT NULL DEFAULT '' COMMENT '姓名或昵称',
+  nickname VARCHAR(50) NOT NULL DEFAULT '' COMMENT '昵称',
+  student_no VARCHAR(50) NULL COMMENT '学号或工号',
+  deleted_at DATETIME(3) NULL COMMENT '注销时间',
   avatar_url VARCHAR(500) NULL COMMENT '头像 URL',
   user_type VARCHAR(20) NOT NULL DEFAULT 'STUDENT' COMMENT 'STUDENT 或 TEACHER',
   department VARCHAR(100) NULL COMMENT '院系',
@@ -485,3 +488,6 @@ VALUES
 -- SELECT COUNT(*) FROM activity_registrations;        -- 40
 -- SELECT COUNT(*) FROM activities WHERE publish_status = 'published'; -- 14
 -- SELECT COUNT(*) FROM activity_registrations WHERE registration_status = 'CONFIRMED'; -- 38
+
+-- Initialize display nicknames for seeded users.
+UPDATE users SET nickname=name WHERE nickname='';

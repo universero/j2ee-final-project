@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { Sun, Moon } from 'lucide-vue-next'
-const theme = ref(localStorage.getItem('actiful-theme') === 'light' ? 'light' : 'dark')
+const theme = ref(window.localStorage.getItem('actiful-theme') === 'light' ? 'light' : 'dark')
 document.documentElement.dataset.theme = theme.value
 function toggleTheme() {
   theme.value = theme.value === 'dark' ? 'light' : 'dark'
   document.documentElement.dataset.theme = theme.value
-  localStorage.setItem('actiful-theme', theme.value)
+  window.localStorage.setItem('actiful-theme', theme.value)
 }
 </script>
 <template>

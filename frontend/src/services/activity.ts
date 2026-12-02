@@ -3,6 +3,7 @@ import { ApiError, apiBaseUrl, request } from './request'
 export type RegistrationStatus = 'CONFIRMED' | 'CANCELLED'
 export type ActionBlockReason =
   | 'LOGIN_REQUIRED'
+  | 'ACTIVITY_CREATOR'
   | 'NOT_PUBLISHED'
   | 'ACTIVITY_CANCELLED'
   | 'REGISTRATION_NOT_STARTED'

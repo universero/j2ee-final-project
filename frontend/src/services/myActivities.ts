@@ -81,7 +81,7 @@ function sampleActivity(): OwnedActivity {
   }
 }
 function readDemo(): DemoDatabase {
-  const raw = localStorage.getItem(key)
+  const raw = window.localStorage.getItem(key)
   if (raw) {
     try {
       const value = JSON.parse(raw)
@@ -99,7 +99,7 @@ function readDemo(): DemoDatabase {
 }
 function writeDemo(db: DemoDatabase) {
   try {
-    localStorage.setItem(key, JSON.stringify(db))
+    window.localStorage.setItem(key, JSON.stringify(db))
   } catch {
     throw new Error('保存失败：浏览器存储空间不足或已禁用，请缩小图片后重试。')
   }
@@ -170,13 +170,15 @@ export function getLocalDetail(id: string): Activity {
   const now = Date.now()
   const reason = !hasDemoSession()
     ? 'LOGIN_REQUIRED'
-    : joined
-      ? 'ALREADY_REGISTERED'
-      : now < Date.parse(e.registrationStart)
-        ? 'REGISTRATION_NOT_STARTED'
-        : now >= Date.parse(e.registrationEnd)
-          ? 'REGISTRATION_CLOSED'
-          : null
+    : e.id !== 'demo'
+      ? 'ACTIVITY_CREATOR'
+      : joined
+        ? 'ALREADY_REGISTERED'
+        : now < Date.parse(e.registrationStart)
+          ? 'REGISTRATION_NOT_STARTED'
+          : now >= Date.parse(e.registrationEnd)
+            ? 'REGISTRATION_CLOSED'
+            : null
   return {
     ...e,
     id: 1,
@@ -187,7 +189,7 @@ export function getLocalDetail(id: string): Activity {
       '',
     department: '',
     organizer: { name: e.organizerName },
-    createdBy: 1,
+    createdBy: e.id === 'demo' ? 2 : 1,
     createdAt: e.updatedAt,
     participantCount: (e.id === 'demo' ? 86 : 0) + (joined ? 1 : 0),
     joined,

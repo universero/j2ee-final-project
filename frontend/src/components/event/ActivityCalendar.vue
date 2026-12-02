@@ -10,12 +10,24 @@ import {
 } from '@/services/activity'
 import { formatActivityTime, getActivityDate } from '@/utils/activityTime'
 
-const props = defineProps<{ filters: ActivityFilters; initialDate?: string }>()
+export type CalendarActivity = Omit<ActivityListItem, 'id'> & {
+  id: string | number
+  relationship?: string
+}
+const props = withDefaults(
+  defineProps<{
+    filters?: ActivityFilters
+    initialDate?: string
+    personalItems?: CalendarActivity[]
+    currentMonthOnly?: boolean
+  }>(),
+  { filters: () => ({}) },
+)
 const initial = new Date(
   `${props.initialDate ?? getActivityDate(new Date().toISOString())}T00:00:00Z`,
 )
 const month = ref(new Date(Date.UTC(initial.getUTCFullYear(), initial.getUTCMonth(), 1)))
-const activities = ref<ActivityListItem[]>([])
+const activities = ref<CalendarActivity[]>([])
 const loading = ref(true)
 const failed = ref(false)
 const retry = ref(0)
@@ -34,7 +46,7 @@ const days = computed(() => {
   const firstWeekday = (month.value.getUTCDay() + 6) % 7
   const lastDay = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate()
   const count = Math.ceil((firstWeekday + lastDay) / 7) * 7
-  const byDate = new Map<string, ActivityListItem[]>()
+  const byDate = new Map<string, CalendarActivity[]>()
   for (const activity of activities.value) {
     const key = getActivityDate(activity.startTime)
     const dayActivities = byDate.get(key) ?? []
@@ -62,7 +74,7 @@ function moveMonth(offset: number) {
 }
 
 interface ActivityPreview {
-  activity: ActivityListItem
+  activity: CalendarActivity
   description?: string
   left: number
   top: number
@@ -70,7 +82,7 @@ interface ActivityPreview {
 }
 
 const preview = ref<ActivityPreview>()
-const descriptions = new Map<number, string>()
+const descriptions = new Map<string | number, string>()
 let previewRequest: AbortController | undefined
 let previewTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -80,7 +92,7 @@ function closePreview() {
   preview.value = undefined
 }
 
-function showPreview(activity: ActivityListItem, event: Event) {
+function showPreview(activity: CalendarActivity, event: Event) {
   if (event instanceof PointerEvent && event.pointerType === 'touch') return
 
   closePreview()
@@ -113,7 +125,7 @@ function showPreview(activity: ActivityListItem, event: Event) {
     width,
   }
 
-  if (description) return
+  if (description || props.personalItems !== undefined) return
 
   const controller = new AbortController()
   previewRequest = controller
@@ -143,8 +155,8 @@ watch(
 )
 
 watch(
-  [month, () => props.filters, retry],
-  async ([first, filters], _, onCleanup) => {
+  [month, () => props.filters, retry, () => props.personalItems],
+  async ([first, filters, , personalItems], _, onCleanup) => {
     const controller = new AbortController()
     const { signal } = controller
     onCleanup(() => controller.abort())
@@ -160,6 +172,16 @@ watch(
     const endDate = filters.endDate && filters.endDate < monthEnd ? filters.endDate : monthEnd
 
     try {
+      if (personalItems !== undefined) {
+        activities.value = personalItems
+          .filter((item) => {
+            if (!Number.isFinite(Date.parse(item.startTime))) return false
+            const day = getActivityDate(item.startTime)
+            return day >= monthStart && day <= monthEnd
+          })
+          .sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime))
+        return
+      }
       if (startDate > endDate) return
 
       const seen = new Set<number>()
@@ -196,20 +218,42 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <section aria-labelledby="activity-calendar-title" class="flex h-svh flex-col pb-4">
+  <section
+    aria-labelledby="activity-calendar-title"
+    class="activity-calendar flex flex-col pb-4"
+    :class="currentMonthOnly ? 'personal-calendar' : 'h-svh'"
+  >
     <header class="mb-4 flex shrink-0 items-center justify-between gap-3">
       <div class="flex items-baseline gap-3">
-        <h2 id="activity-calendar-title" class="text-xl font-bold sm:text-3xl">活动日历</h2>
-        <p class="hidden text-sm text-neutral-400 sm:block">看看这个月校园里有什么活动。</p>
+        <h2 id="activity-calendar-title" class="text-xl font-bold sm:text-3xl">
+          {{ personalItems !== undefined ? '我的日历' : '活动日历' }}
+        </h2>
+        <p class="hidden text-sm text-neutral-400 sm:block">
+          {{
+            personalItems !== undefined ? '本月参加与创建的活动' : '看看这个月校园里有什么活动。'
+          }}
+        </p>
       </div>
       <div class="flex items-center gap-1 sm:gap-3">
-        <button type="button" class="calendar-arrow" aria-label="上个月" @click="moveMonth(-1)">
+        <button
+          v-if="!currentMonthOnly"
+          type="button"
+          class="calendar-arrow"
+          aria-label="上个月"
+          @click="moveMonth(-1)"
+        >
           <ChevronLeft :size="18" aria-hidden="true" />
         </button>
         <p class="whitespace-nowrap text-sm font-semibold sm:text-base" aria-live="polite">
           {{ monthLabel }}
         </p>
-        <button type="button" class="calendar-arrow" aria-label="下个月" @click="moveMonth(1)">
+        <button
+          v-if="!currentMonthOnly"
+          type="button"
+          class="calendar-arrow"
+          aria-label="下个月"
+          @click="moveMonth(1)"
+        >
           <ChevronRight :size="18" aria-hidden="true" />
         </button>
       </div>
@@ -235,7 +279,7 @@ onUnmounted(() => {
         >
           <div class="absolute inset-0 flex flex-col p-1.5 sm:p-2">
             <time :datetime="day.key" class="mb-1.5 block px-0.5 text-xs font-semibold">
-              {{ day.number }}
+              {{ currentMonthOnly && !day.inMonth ? '' : day.number }}
             </time>
             <ul
               v-if="day.activities.length"
@@ -261,7 +305,12 @@ onUnmounted(() => {
                     loading="lazy"
                     class="calendar-entry-cover shrink-0 rounded object-cover"
                   />
-                  <span class="min-w-0 truncate">{{ activity.title }}</span>
+                  <span class="min-w-0 truncate"
+                    ><small v-if="activity.relationship" class="block text-[10px] opacity-70">{{
+                      activity.relationship
+                    }}</small
+                    >{{ activity.title }}</span
+                  >
                 </RouterLink>
               </li>
             </ul>
@@ -276,7 +325,11 @@ onUnmounted(() => {
         本月活动暂时无法完整加载。
         <button type="button" class="text-white underline" @click="retry += 1">重试</button>
       </p>
-      <p v-else-if="!activities.length">本月没有符合条件的活动。</p>
+      <p v-else-if="!activities.length">
+        {{
+          personalItems !== undefined ? '本月暂无参加或创建的活动。' : '本月没有符合条件的活动。'
+        }}
+      </p>
     </div>
 
     <Teleport to="body">
@@ -310,6 +363,32 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.personal-calendar {
+  min-height: 600px;
+  height: min(76vh, 850px);
+}
+.calendar-scroll {
+  border-color: var(--border);
+}
+.calendar-scroll > div {
+  background: var(--border);
+}
+.calendar-entry {
+  color: var(--foreground);
+  background: var(--surface-soft);
+}
+.calendar-entry:hover {
+  background: var(--surface-hover);
+}
+.calendar-day:not(.bg-neutral-950) {
+  background: var(--surface-soft);
+}
+@media (max-width: 760px) {
+  .personal-calendar {
+    min-height: 560px;
+  }
+}
+
 .calendar-scroll,
 .calendar-day-activities {
   scrollbar-width: none;

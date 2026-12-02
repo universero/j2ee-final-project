@@ -23,8 +23,26 @@ import { activityTitleFont } from '@/constants/activityFonts'
 import { ApiError } from '@/services/request'
 import { activityDemoMode, getLocalDetail, changeLocalRegistration } from '@/services/myActivities'
 
+import { activityReturnPath } from '@/utils/activityNavigation'
+
 const route = useRoute()
 const router = useRouter()
+const returnPath = computed(() => activityReturnPath(route.query.returnTo))
+const returnLabel = computed(() =>
+  returnPath.value.startsWith('/home')
+    ? '返回 Home'
+    : returnPath.value.startsWith('/me/activities')
+      ? '返回 My Actiful'
+      : returnPath.value === '/'
+        ? '返回首页'
+        : returnPath.value.startsWith('/create') || returnPath.value.endsWith('/edit')
+          ? '返回活动编辑'
+          : '返回发现活动',
+)
+function returnToOrigin() {
+  if (router.options.history.state.back === returnPath.value) router.back()
+  else void router.replace(returnPath.value)
+}
 const activity = ref<Activity | null>(null)
 const loading = ref(true)
 const busy = ref(false)
@@ -53,6 +71,7 @@ onUnmounted(() => {
 })
 const labels: Record<ActionBlockReason, string> = {
   LOGIN_REQUIRED: '登录后报名',
+  ACTIVITY_CREATOR: '创建者无需报名',
   NOT_PUBLISHED: '活动已下架',
   ACTIVITY_CANCELLED: '活动已取消',
   REGISTRATION_NOT_STARTED: '报名尚未开始',
@@ -208,7 +227,7 @@ async function submit(cancel = false) {
   try {
     if (localDemo.value) {
       setActivity(changeLocalRegistration(String(route.params.id), cancel))
-      notice.value = cancel ? '演示：已取消报名。' : '演示：报名成功，可在我的活动中查看。'
+      notice.value = cancel ? '演示：已取消报名。' : '演示：报名成功，可在My Actiful中查看。'
     } else if (demo.value) {
       const a = activity.value
       a.joined = !cancel
@@ -262,7 +281,9 @@ watch(() => route.params.id, load, { immediate: true })
 <template>
   <div class="detail-page">
     <header class="detail-topbar">
-      <RouterLink to="/explore" class="back-link"><ArrowLeft :size="17" /> 发现活动</RouterLink>
+      <RouterLink :to="returnPath" class="back-link" @click.prevent="returnToOrigin"
+        ><ArrowLeft :size="17" /> {{ returnLabel }}</RouterLink
+      >
       <span>好时光，见面发生。<span class="top-star">✳</span></span>
     </header>
     <div v-if="loading" class="empty-state" role="status">
@@ -272,7 +293,7 @@ watch(() => route.params.id, load, { immediate: true })
       <h1>暂时没能见到这个活动</h1>
       <p>{{ error }}</p>
       <button class="primary-button" @click="load">重新加载</button
-      ><RouterLink to="/explore">返回发现页 →</RouterLink>
+      ><RouterLink :to="returnPath" @click.prevent="returnToOrigin">{{ returnLabel }} →</RouterLink>
     </div>
     <template v-else-if="activity">
       <p v-if="demo" class="demo-banner">页面演示 · 活动与报名操作均为模拟，不会提交真实报名</p>
@@ -397,8 +418,8 @@ watch(() => route.params.id, load, { immediate: true })
 <style scoped>
 .detail-page {
   min-height: 100%;
-  color: #f3f0e9;
-  background: radial-gradient(ellipse at 85% 10%, #b9a1d911, transparent 45%), #141414;
+  color: var(--foreground);
+  background: radial-gradient(ellipse at 85% 10%, #b9a1d911, transparent 45%), var(--background);
   padding: 0 5.5%;
   font-family: Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
@@ -407,15 +428,15 @@ watch(() => route.params.id, load, { immediate: true })
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid #ffffff12;
+  border-bottom: 1px solid var(--border);
   font-size: 12px;
-  color: #96958f;
+  color: var(--muted);
 }
 .back-link {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #dedbd3;
+  color: var(--foreground);
   text-decoration: none;
 }
 .top-star {
@@ -445,7 +466,7 @@ watch(() => route.params.id, load, { immediate: true })
 .small-label {
   font-size: 9px;
   letter-spacing: 2px;
-  color: #85847d;
+  color: var(--muted);
 }
 h1 {
   font-size: clamp(34px, 4.5vw, 68px);
@@ -458,18 +479,18 @@ h1 {
 }
 .host-line {
   font-size: 13px;
-  color: #8e8e88;
+  color: var(--muted);
   line-height: 1.7;
 }
 .host-line strong {
-  color: #e1ded6;
+  color: var(--foreground);
   font-weight: 500;
 }
 .time-panel {
   margin-top: 32px;
   padding: 23px 0;
-  border-top: 1px solid #ffffff20;
-  border-bottom: 1px solid #ffffff20;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
   display: grid;
   gap: 24px;
 }
@@ -487,7 +508,7 @@ h1 {
 }
 .field-label {
   font-size: 11px;
-  color: #96958e;
+  color: var(--muted);
   display: block;
   margin-bottom: 7px;
 }
@@ -498,7 +519,7 @@ h1 {
   line-height: 1.75;
 }
 .info-row .secondary {
-  color: #a5a29b;
+  color: var(--muted);
   font-size: 13px;
 }
 .place-row {
@@ -507,7 +528,7 @@ h1 {
 .about-section {
   margin-top: 36px;
   padding-top: 28px;
-  border-top: 1px solid #ffffff20;
+  border-top: 1px solid var(--border);
 }
 .about-section h2 {
   display: flex;
@@ -522,7 +543,7 @@ h1 {
   white-space: pre-line;
   line-height: 1.95;
   font-size: 13px;
-  color: #b5b2ab;
+  color: var(--muted);
   margin-top: 18px;
   overflow-wrap: anywhere;
 }
@@ -537,7 +558,7 @@ h1 {
   aspect-ratio: 4/5;
   background: #29242f;
   box-shadow: 0 24px 75px #0005;
-  border: 1px solid #ffffff15;
+  border: 1px solid var(--border);
 }
 .poster-frame img {
   width: 100%;
@@ -570,24 +591,24 @@ h1 {
   margin-top: 17px;
   font-size: 9px;
   letter-spacing: 1.6px;
-  color: #85827e;
+  color: var(--muted);
 }
 .registration-panel {
   margin-top: 32px;
   padding: 24px;
-  border: 1px solid #ffffff20;
+  border: 1px solid var(--border);
   border-radius: 14px;
-  background: #ffffff04;
+  background: var(--surface);
 }
 .attendance {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: #aaa79f;
+  color: var(--muted);
   font-size: 12px;
 }
 .attendance strong {
-  color: #efeee6;
+  color: var(--foreground);
 }
 .spots {
   margin-left: auto;
@@ -596,7 +617,7 @@ h1 {
 .capacity-track {
   height: 3px;
   border-radius: 5px;
-  background: #ffffff15;
+  background: var(--border);
   margin: 16px 0 23px;
   overflow: hidden;
 }
@@ -649,7 +670,7 @@ h1 {
 }
 .registration-note {
   text-align: center;
-  color: #8c8b83;
+  color: var(--muted);
   font-size: 11px;
   margin: 13px 0 0;
   line-height: 1.8;
@@ -664,10 +685,10 @@ h1 {
   display: flex;
   justify-content: space-between;
   padding: 24px 0;
-  border-top: 1px solid #ffffff15;
+  border-top: 1px solid var(--border);
   font-size: 10px;
   letter-spacing: 1px;
-  color: #77766f;
+  color: var(--muted);
 }
 .demo-banner {
   padding: 12px 16px;

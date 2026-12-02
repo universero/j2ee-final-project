@@ -198,15 +198,15 @@ onUnmounted(() => document.removeEventListener('pointerdown', outside))
   gap: 14px;
   width: 100%;
   padding: 22px 18px;
-  border: 1px solid #dedddb;
+  border: 1px solid var(--border);
   border-radius: 10px;
   text-align: left;
-  background: #fff;
-  color: #242326;
+  background: var(--surface);
+  color: var(--foreground);
   cursor: pointer;
 }
 .range-trigger:hover {
-  background: #f8f7fa;
+  background: var(--surface-hover);
 }
 .range-trigger strong {
   font-size: 19px;
@@ -215,7 +215,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', outside))
 .range-trigger small {
   display: block;
   font-size: 11px;
-  color: #777;
+  color: var(--muted);
   margin-top: 7px;
   line-height: 1.7;
 }
@@ -228,11 +228,11 @@ onUnmounted(() => document.removeEventListener('pointerdown', outside))
   z-index: 2;
   margin-top: 8px;
   padding: 20px;
-  background: white;
-  border: 1px solid #ddd;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 12px 40px #20152a15;
-  color: #252328;
+  color: var(--foreground);
   outline: none;
 }
 .endpoint-tabs {
@@ -251,14 +251,14 @@ onUnmounted(() => document.removeEventListener('pointerdown', outside))
 }
 .endpoint-tabs small {
   display: block;
-  color: #888;
+  color: var(--muted);
   font-size: 10px;
 }
 .endpoint-tabs strong {
   font-size: 12px;
 }
 .endpoint-tabs .active {
-  background: #f0edf5;
+  background: var(--surface-soft);
 }
 .close-calendar {
   padding: 4px;
@@ -286,7 +286,7 @@ onUnmounted(() => document.removeEventListener('pointerdown', outside))
 }
 .calendar-week {
   font-size: 11px;
-  color: #999;
+  color: var(--muted);
   margin-bottom: 10px;
 }
 .calendar-days button {
@@ -297,17 +297,17 @@ onUnmounted(() => document.removeEventListener('pointerdown', outside))
   cursor: pointer;
 }
 .calendar-days button:hover {
-  background: #eeedf0;
+  background: var(--surface-hover);
 }
 .calendar-days .muted {
-  color: #aaa;
+  color: var(--muted);
 }
 .calendar-days .between {
-  background: #f6f1fc;
+  background: var(--surface-hover);
 }
 .calendar-days .selected {
-  background: #29252f;
-  color: white;
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 .today:after {
   content: '';
@@ -330,17 +330,17 @@ onUnmounted(() => document.removeEventListener('pointerdown', outside))
 .calendar-times label {
   flex: 1;
   font-size: 10px;
-  color: #888;
+  color: var(--muted);
 }
 .calendar-times input {
   width: 100%;
   display: block;
   color-scheme: light;
-  background: #f5f4f6;
+  background: var(--surface-soft);
   border: 0;
   border-radius: 6px;
   padding: 9px 4px;
-  color: #333;
+  color: var(--foreground);
   font-size: 12px;
   margin-top: 5px;
 }
@@ -355,19 +355,19 @@ footer {
 }
 footer span {
   margin-right: auto;
-  color: #888;
+  color: var(--muted);
 }
 footer button {
   cursor: pointer;
 }
 footer .confirm {
   padding: 9px 17px;
-  background: #28242f;
-  color: white;
+  background: var(--accent);
+  color: var(--accent-ink);
   border-radius: 7px;
 }
 .range-error {
-  color: #bc443b;
+  color: var(--danger-text);
   font-size: 11px;
   margin-top: 8px;
 }

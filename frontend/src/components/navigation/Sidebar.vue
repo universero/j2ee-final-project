@@ -18,7 +18,7 @@ const navigation = [
     icon: Compass,
   },
   {
-    name: '我的活动',
+    name: 'My Actiful',
     path: '/me/activities',
     icon: Ticket,
   },
@@ -51,21 +51,10 @@ const navigation = [
         :aria-label="item.name"
         class="sidebar-row sidebar-link"
         :class="{ 'sidebar-link--active': route.path === item.path }"
+        :aria-current="route.path === item.path ? 'page' : undefined"
       >
         <span class="sidebar-icon">
-          <component
-            :is="item.icon"
-            :size="28"
-            color="none"
-            fill="var(--sidebar-icon-fill)"
-            aria-hidden="true"
-          />
-          <component
-            :is="item.icon"
-            :size="28"
-            color="var(--sidebar-icon-stroke)"
-            aria-hidden="true"
-          />
+          <component :is="item.icon" :size="28" :stroke-width="2" fill="none" aria-hidden="true" />
         </span>
         <span aria-hidden="true" class="sidebar-label">{{ item.name }}</span>
       </RouterLink>
@@ -74,8 +63,7 @@ const navigation = [
     <div class="sidebar-footer self-end">
       <RouterLink to="/login" aria-label="Log in" class="sidebar-row sidebar-link">
         <span class="sidebar-icon">
-          <UserRound :size="28" color="none" fill="var(--sidebar-icon-fill)" aria-hidden="true" />
-          <UserRound :size="28" color="var(--sidebar-icon-stroke)" aria-hidden="true" />
+          <UserRound :size="28" :stroke-width="2" fill="none" aria-hidden="true" />
         </span>
         <span aria-hidden="true" class="sidebar-label">Log in</span>
       </RouterLink>
@@ -89,8 +77,8 @@ const navigation = [
   --sidebar-inset: calc((var(--app-sidebar-width) - var(--sidebar-icon-size)) / 2);
   width: var(--app-sidebar-width);
   overflow: hidden;
-  border-right: 1px solid rgb(255 255 255 / 12%);
-  background: rgb(0 0 0 / 45%);
+  border-right: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
   backdrop-filter: blur(4px);
   transition: width 220ms ease-out;
 }
@@ -126,7 +114,7 @@ const navigation = [
   place-items: center;
 }
 
-/* 先铺填充层，再画描边，让房门、指针等内部线条仍然可见。 */
+/* Use a single outline so internal paths never create solid shapes. */
 .sidebar-link .sidebar-icon > svg {
   grid-area: 1 / 1;
 }
@@ -145,9 +133,7 @@ const navigation = [
 }
 
 .sidebar-link {
-  --sidebar-icon-stroke: #fff;
-  --sidebar-icon-fill: #000;
-  color: rgb(255 255 255 / 60%);
+  color: var(--foreground);
   font-size: 1rem;
   font-weight: 650;
   transition:
@@ -157,20 +143,17 @@ const navigation = [
 
 .sidebar-link:hover,
 .sidebar-link--active {
-  background: rgb(255 255 255 / 12%);
-  color: white;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
 .sidebar-link--active {
-  --sidebar-icon-stroke: #000;
-  --sidebar-icon-fill: #fff;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .sidebar-footer {
   margin-inline: var(--sidebar-inset);
   padding-block: 0.65rem;
-  border-top: 1px solid rgb(255 255 255 / 12%);
+  border-top: 1px solid var(--border);
 }
 
 .sidebar-footer .sidebar-row {
