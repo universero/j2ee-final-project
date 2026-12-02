@@ -17,11 +17,16 @@ public class ProfileController {
  private final java.nio.file.Path avatars;
  public ProfileController(JdbcTemplate db,@org.springframework.beans.factory.annotation.Value("${actiful.avatar-directory:data/avatars}") String avatars) {this.db=db;this.avatars=java.nio.file.Path.of(avatars);}
  static Map<String,Object> ok(Object value) {var m=new HashMap<String,Object>();m.put("code","OK");m.put("data",value);return m;}
- long user(HttpServletRequest request) {
+ Long optionalUser(HttpServletRequest request) {
   var session=request.getSession(false);
-  if(session==null || !(session.getAttribute("userId") instanceof Long id)) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"请先登录");
+  if(session==null || !(session.getAttribute("userId") instanceof Long id)) return null;
   var active=db.queryForList("SELECT id FROM users WHERE id=? AND account_status=1 AND deleted_at IS NULL",id);
-  if(active.isEmpty()) {session.invalidate();throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"账号不可用，请重新登录");}
+  if(active.isEmpty()) {session.invalidate();return null;}
+  return id;
+ }
+ long user(HttpServletRequest request) {
+  Long id=optionalUser(request);
+  if(id==null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"请先登录");
   return id;
  }
  Map<String,Object> profile(long id) {
@@ -49,19 +54,6 @@ public class ProfileController {
    e.nickname().trim(),e.name().trim(),e.studentNo().isBlank()?null:e.studentNo(),e.userType(),e.department().trim(),id);
   if(count!=1) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"账号不可用");
   return ok(profile(id));
- }
- @GetMapping("/me/activities") Map<String,Object> activities(HttpServletRequest r) {
-  long id=user(r);
-  String columns="a.id,a.title,a.title_font,a.cover_url,a.start_time,a.publish_status";
-  org.springframework.jdbc.core.RowMapper<Map<String,Object>> mapper=(rs,n)-> {
-   var item=new LinkedHashMap<String,Object>();item.put("id",rs.getString("id"));item.put("title",Objects.toString(rs.getString("title"),"未命名活动"));
-   item.put("titleFont",rs.getString("title_font"));item.put("coverUrl",rs.getString("cover_url"));
-   var time=rs.getTimestamp("start_time");item.put("startTime",time==null?"":time.toInstant().toString());
-   item.put("publishStatus",rs.getString("publish_status"));return item;
-  };
-  var created=db.query("SELECT "+columns+" FROM activities a WHERE a.created_by=? ORDER BY a.updated_at DESC",mapper,id);
-  var joined=db.query("SELECT "+columns+" FROM activities a JOIN activity_registrations r ON a.id=r.activity_id WHERE r.user_id=? AND r.registration_status='CONFIRMED' AND a.publish_status='published' ORDER BY r.registered_at DESC",mapper,id);
-  return ok(Map.of("created",created,"joined",joined));
  }
  @PostMapping("/auth/logout") Map<String,Object> logout(HttpServletRequest r,HttpServletResponse response) {
   var session=r.getSession(false);if(session!=null)session.invalidate();

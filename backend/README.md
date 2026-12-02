@@ -1,6 +1,6 @@
 # Actiful Java 后端
 
-Java 21 + Spring Boot 3.5.8 + JDBC。新增个人资料、头像、账号会话退出及注销 API。
+Java 21 + Spring Boot 3.5.8 + Spring JDBC。已实现个人资料、头像、会话、活动发现、活动管理和报名 API。
 
 ## 本地联调
 
@@ -10,7 +10,7 @@ Java 21 + Spring Boot 3.5.8 + JDBC。新增个人资料、头像、账号会话�
 mvn spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
-监听 127.0.0.1:8081。dev 使用 H2 文件数据库 data/actiful，重启保留修改；头像在 data/avatars。dev 仅提供两个固定开发账号（学生 id=1、老师 id=2），前端登录页可以选择。注销后开发账号也不会自动复活。
+监听 127.0.0.1:8081。dev 使用 H2 文件数据库 data/actiful，重启保留修改；头像在 data/avatars。dev 提供两个固定开发账号（学生 id=1、老师 id=2）以及一条可报名的示例活动（id=9001）。注销后开发账号不会自动复活。
 
 frontend/.env.development 已启用 VITE_ACCOUNT_BACKEND=true，Vite 将 /api 转发至 8081。重启前端 npm run dev 后进入 /login 登录。正式构建需自行配置 VITE_ACCOUNT_BACKEND=true 和 VITE_API_BASE_URL=/api，反向代理 API。
 
@@ -28,7 +28,16 @@ frontend/.env.development 已启用 VITE_ACCOUNT_BACKEND=true，Vite 将 /api �
 
 - GET /api/me：当前资料，未登录 401。
 - PATCH /api/me：完整 nickname,name,studentNo,userType,department；不允许额外属性，角色不能自改。
-- GET /api/me/activities：数据库里当前账号创建的活动和有效报名；开发 H2 初始为空。
+- GET /api/health：应用与数据库健康检查。
+- GET /api/activities：公开活动分页、关键词/校区/分类/日期筛选及排序；只返回 published。
+- GET /api/activities/hot：按有效报名人数返回热门活动。
+- GET /api/activities/{id}：公开活动详情；登录后同时返回本人报名状态和可操作原因。
+- POST /api/activities/{id}/registrations：本人直接报名；活动行加锁后校验时间窗口和容量，重复请求幂等。
+- DELETE /api/activities/{id}/registrations/me：取消本人报名并释放名额，重复请求幂等。
+- GET /api/me/activities：当前账号创建的活动和有效报名。
+- GET /api/me/activities/{id}：读取本人活动编辑表单；非本人统一返回 404。
+- POST /api/me/activities：创建草稿或直接发布；身份只取 Session，不接受客户端所有者字段。
+- PUT /api/me/activities/{id}：保存或发布本人草稿；已发布活动不可再次编辑。
 - POST /api/me/avatar：multipart 文件 file，最多 2 MB；Java ImageIO 解码并裁切到 512px PNG；JPG/PNG 可用，WebP 取决于 ImageIO 插件，缺少插件会明确拒绝。
 - GET /api/me/avatar：会话所属头像，不可按其他用户 ID 任意读取。
 - DELETE /api/me/avatar：恢复默认头像。
@@ -36,7 +45,7 @@ frontend/.env.development 已启用 VITE_ACCOUNT_BACKEND=true，Vite 将 /api �
 - DELETE /api/me：body {confirmation:'注销账号'}。事务中禁用、记录注销时间、匿名化用户资料并移除角色，保留用户主键及活动/报名历史，删除头像文件，所有旧会话不再有效。历史报名姓名/邮箱快照保留供活动记录使用。
 - POST /api/auth/dev-login：仅 dev，可用 userId 1 或 2，服务端更换会话并检查账号状态。
 
-本次只新增个人中心/会话模块，现有活动创建、报名等后端仍需另外实现；不应把旧的浏览器演示活动视作数据库中当前账号的活动。
+活动状态不单独存“时间状态”；是否未开始、报名中、已截止或已结束均由服务端当前时间与四个时间字段计算。发布状态只保存 draft/published（数据库仍兼容后续 offline/cancelled）。
 
 ## 测试
 
@@ -44,6 +53,6 @@ frontend/.env.development 已启用 VITE_ACCOUNT_BACKEND=true，Vite 将 /api �
 mvn test
 ```
 
-测试使用内存 H2，与本地文件和 MySQL 隔离。覆盖跨账号读取、资料保存、CSRF、字段验证、拒绝角色注入、退出、注销确认、注销后多个会话与再次登录均失效。
+测试使用内存 H2，与本地文件和 MySQL 隔离。当前覆盖 10 个端到端场景：跨账号读取、资料保存、CSRF、字段验证、拒绝角色注入、退出/注销、公开活动查询、草稿与发布校验、所有权隔离，以及报名/取消的幂等和人数变化。
 
 默认使用 8081 避免与外部 Tomcat 的 8080 冲突。改后端 PORT 时也需同步 frontend/vite.config.ts 代理目标。

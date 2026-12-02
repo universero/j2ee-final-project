@@ -1,23 +1,128 @@
 CREATE TABLE IF NOT EXISTS users (
- id BIGINT PRIMARY KEY AUTO_INCREMENT, email VARCHAR(191) NOT NULL UNIQUE,
- name VARCHAR(50) NOT NULL DEFAULT '', nickname VARCHAR(50) NOT NULL DEFAULT '',
- student_no VARCHAR(50), avatar_url VARCHAR(500), user_type VARCHAR(20) NOT NULL DEFAULT 'STUDENT',
- department VARCHAR(100), account_status TINYINT NOT NULL DEFAULT 1,
- deleted_at TIMESTAMP NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ id BIGINT PRIMARY KEY AUTO_INCREMENT,
+ email VARCHAR(191) NOT NULL UNIQUE,
+ name VARCHAR(50) NOT NULL DEFAULT '',
+ nickname VARCHAR(50) NOT NULL DEFAULT '',
+ student_no VARCHAR(50),
+ avatar_url VARCHAR(500),
+ user_type VARCHAR(20) NOT NULL DEFAULT 'STUDENT',
+ department VARCHAR(100),
+ account_status TINYINT NOT NULL DEFAULT 1,
+ deleted_at TIMESTAMP NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-CREATE TABLE IF NOT EXISTS user_roles(user_id BIGINT NOT NULL, role_name VARCHAR(40) NOT NULL, PRIMARY KEY(user_id,role_name));
-INSERT INTO users(id,email,name,nickname,user_type,department)
- SELECT 1,'student1@example.edu.cn','张同学','校园漫游者','STUDENT','计算机科学与技术学院' WHERE NOT EXISTS(SELECT 1 FROM users WHERE id=1);
-INSERT INTO users(id,email,name,nickname,user_type,department)
- SELECT 2,'teacher@example.edu.cn','李老师','校园同行者','TEACHER','软件工程学院' WHERE NOT EXISTS(SELECT 1 FROM users WHERE id=2);
-INSERT INTO user_roles SELECT 1,'USER' WHERE NOT EXISTS(SELECT 1 FROM user_roles WHERE user_id=1 AND role_name='USER');
-INSERT INTO user_roles SELECT 2,'USER' WHERE NOT EXISTS(SELECT 1 FROM user_roles WHERE user_id=2 AND role_name='USER');
-CREATE TABLE IF NOT EXISTS activities (
- id BIGINT PRIMARY KEY AUTO_INCREMENT, title VARCHAR(200), title_font VARCHAR(20) DEFAULT 'sans', cover_url VARCHAR(2048),
- start_time TIMESTAMP, publish_status VARCHAR(20), created_by BIGINT, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+
+CREATE TABLE IF NOT EXISTS user_roles (
+ user_id BIGINT NOT NULL,
+ role_name VARCHAR(40) NOT NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(user_id, role_name)
 );
+
+CREATE TABLE IF NOT EXISTS activity_categories (
+ id BIGINT PRIMARY KEY,
+ name VARCHAR(64) NOT NULL,
+ parent_id BIGINT NULL,
+ sort_order INT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS activities (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT,
+ title_font VARCHAR(20) NOT NULL DEFAULT 'sans',
+ title VARCHAR(200) NOT NULL DEFAULT '',
+ cover_url VARCHAR(2048) NOT NULL DEFAULT '',
+ category_id BIGINT NULL,
+ campus VARCHAR(100) NOT NULL DEFAULT '',
+ department VARCHAR(200) NOT NULL DEFAULT '',
+ location VARCHAR(500) NOT NULL DEFAULT '',
+ organizer_name VARCHAR(200) NOT NULL DEFAULT '',
+ summary VARCHAR(10000) NOT NULL DEFAULT '',
+ description CLOB NOT NULL DEFAULT '',
+ registration_start TIMESTAMP NULL,
+ registration_end TIMESTAMP NULL,
+ start_time TIMESTAMP NULL,
+ end_time TIMESTAMP NULL,
+ capacity INT NULL,
+ publish_status VARCHAR(20) NOT NULL DEFAULT 'draft',
+ view_count INT NOT NULL DEFAULT 0,
+ created_by BIGINT NOT NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Upgrade an older local H2 file without deleting the developer's data.
+ALTER TABLE activities ADD COLUMN IF NOT EXISTS title_font VARCHAR(20) NOT NULL DEFAULT 'sans';
+ALTER TABLE activities ADD COLUMN IF NOT EXISTS cover_url VARCHAR(2048) NOT NULL DEFAULT '';
+ALTER TABLE activities ADD COLUMN IF NOT EXISTS category_id BIGINT NULL;
+ALTER TABLE activities ADD COLUMN IF NOT EXISTS campus VARCHAR(100) NOT NULL DEFAULT '';
+ALTER TABLE activities ADD COLUMN IF NOT EXISTS department VARCHAR(200) NOT NULL DEFAULT '';
+ALTER TABLE activities ADD COLUMN IF NOT EXISTS location VARCHAR(500) NOT NULL DEFAULT '';
+ALTER TABLE activities ADD COLUMN IF NOT EXISTS organizer_name VARCHAR(200) NOT NULL DEFAULT '';
+ALTER TABLE activities ADD COLUMN IF NOT EXISTS summary VARCHAR(10000) NOT NULL DEFAULT '';
+ALTER TABLE activities ADD COLUMN IF NOT EXISTS description CLOB NOT NULL DEFAULT '';
+ALTER TABLE activities ADD COLUMN IF NOT EXISTS registration_start TIMESTAMP NULL;
+ALTER TABLE activities ADD COLUMN IF NOT EXISTS registration_end TIMESTAMP NULL;
+ALTER TABLE activities ADD COLUMN IF NOT EXISTS end_time TIMESTAMP NULL;
+ALTER TABLE activities ADD COLUMN IF NOT EXISTS capacity INT NULL;
+ALTER TABLE activities ADD COLUMN IF NOT EXISTS view_count INT NOT NULL DEFAULT 0;
+ALTER TABLE activities ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+
 CREATE TABLE IF NOT EXISTS activity_registrations (
- id BIGINT PRIMARY KEY AUTO_INCREMENT, activity_id BIGINT, user_id BIGINT,
- registration_status VARCHAR(20), registered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+ id BIGINT PRIMARY KEY AUTO_INCREMENT,
+ activity_id BIGINT NOT NULL,
+ user_id BIGINT NOT NULL,
+ registration_status VARCHAR(20) NOT NULL DEFAULT 'CONFIRMED',
+ applicant_name VARCHAR(200) NOT NULL DEFAULT '',
+ applicant_email VARCHAR(254) NOT NULL DEFAULT '',
+ registered_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ cancelled_at TIMESTAMP NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE activity_registrations ADD COLUMN IF NOT EXISTS applicant_name VARCHAR(200) NOT NULL DEFAULT '';
+ALTER TABLE activity_registrations ADD COLUMN IF NOT EXISTS applicant_email VARCHAR(254) NOT NULL DEFAULT '';
+ALTER TABLE activity_registrations ADD COLUMN IF NOT EXISTS cancelled_at TIMESTAMP NULL;
+ALTER TABLE activity_registrations ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE activity_registrations ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+CREATE UNIQUE INDEX IF NOT EXISTS uk_dev_registration_user_activity
+ ON activity_registrations(user_id, activity_id);
+
+MERGE INTO activity_categories (id,name,parent_id,sort_order) KEY(id) VALUES
+ (100,'交流体验',NULL,1),
+ (101,'讲座',100,1),
+ (102,'嘉宾见面会',100,2),
+ (103,'主创交流',100,3),
+ (104,'文艺体验',100,4),
+ (200,'竞赛',NULL,2),
+ (201,'学科竞赛',200,1),
+ (202,'体育竞赛',200,2),
+ (203,'文艺竞赛',200,3),
+ (300,'实践服务',NULL,3),
+ (301,'志愿服务',300,1),
+ (302,'社会实践',300,2),
+ (400,'校内兼职',NULL,4),
+ (401,'勤工助学',400,1),
+ (402,'临时活动协助',400,2);
+
+MERGE INTO users (id,email,name,nickname,user_type,department,account_status) KEY(id) VALUES
+ (1,'student1@example.edu.cn','张同学','校园漫游者','STUDENT','计算机科学与技术学院',1),
+ (2,'teacher@example.edu.cn','李老师','校园同行者','TEACHER','软件工程学院',1);
+
+MERGE INTO user_roles (user_id,role_name) KEY(user_id,role_name) VALUES
+ (1,'USER'),
+ (2,'USER');
+
+MERGE INTO activities (
+ id,title_font,title,cover_url,category_id,campus,department,location,organizer_name,
+ summary,description,registration_start,registration_end,start_time,end_time,capacity,
+ publish_status,created_by,created_at,updated_at
+) KEY(id) VALUES (
+ 9001,'serif','开发环境校园音乐会','/images/campus-music-portrait.webp',104,'普陀校区','',
+ '大学生活动中心 · 露天草坪','校学生会 · 校园音乐社','晚风、草坪，还有喜欢的旋律。',
+ '晚风、草坪，还有喜欢的旋律。',DATEADD('DAY',-1,CURRENT_TIMESTAMP),
+ DATEADD('DAY',5,CURRENT_TIMESTAMP),DATEADD('DAY',7,CURRENT_TIMESTAMP),
+ DATEADD('HOUR',2,DATEADD('DAY',7,CURRENT_TIMESTAMP)),120,'published',2,
+ CURRENT_TIMESTAMP,CURRENT_TIMESTAMP
 );
