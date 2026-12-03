@@ -4,11 +4,25 @@ Java 21 + Spring Boot 3.5.8 + JDBC。新增个人资料、头像、账号会话�
 
 ## 本地联调
 
-安装 Maven 3.6.3+ 后，在 backend/ 执行：
+推荐统一启动：
 
 ```sh
-mvn spring-boot:run -Dspring-boot.run.profiles=dev
+cd frontend # 从项目根目录进入
+npm install # 首次安装前端依赖
+npm run dev
 ```
+
+该命令先启动后端、等待 `/api/health`（数据库也正常）通过，再启动前端。后端异常退出时会一并关闭本次启动的前端，防止留下“页面能打开但所有接口 502”的状态。Ctrl+C 停止本次启动的服务。若复用了已经健康的后端，不会把该外部进程关掉。
+
+Java 21 必须安装。没有系统 Maven 时，backend/mvnw 会从 Maven 官方仓库下载并校验 SHA-512，将 Maven 与依赖缓存到 backend/.tools（Git 忽略），不再依赖 /tmp。首次下载需要联网，首次启动最多等待 10 分钟，之后直接复用缓存。复制源码到新电脑时仍需首次联网下载。
+
+单独启动后端（在 backend/）：
+
+```sh
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+只做静态页面且不使用账号接口时，前端可执行 `npm run dev:frontend`；该命令不保证后端在线。统一启动遇到端口被其他程序占用会报错停止，不会自动杀其他程序。
 
 监听 127.0.0.1:8081。dev 使用 H2 文件数据库 data/actiful，重启保留修改；头像在 data/avatars。dev 仅提供两个固定开发账号（学生 id=1、老师 id=2），前端登录页可以选择。注销后开发账号也不会自动复活。
 
@@ -47,3 +61,7 @@ mvn test
 测试使用内存 H2，与本地文件和 MySQL 隔离。覆盖跨账号读取、资料保存、CSRF、字段验证、拒绝角色注入、退出、注销确认、注销后多个会话与再次登录均失效。
 
 默认使用 8081 避免与外部 Tomcat 的 8080 冲突。改后端 PORT 时也需同步 frontend/vite.config.ts 代理目标。
+
+## 长期运行
+
+npm run dev 用于本地开发，需要保持终端运行；电脑关机或服务停止后仍需重启。对外长期访问应构建前端静态资源、打包 Java JAR，并在服务器用进程管理器自动启动和异常重启，反向代理 /api 到后端，监控 /api/health。不能把本机开发预览当成长期部署。正式环境不启用 dev 登录；MySQL 连接和迁移单独配置。
