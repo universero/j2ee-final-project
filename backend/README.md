@@ -32,7 +32,7 @@ frontend/.env.development 已启用 VITE_ACCOUNT_BACKEND=true，Vite 将 /api �
 
 ## MySQL
 
-配置 DB_URL、DB_USER、DB_PASSWORD 环境变量，启动时不要启用 dev。已有数据库执行一次 backend/database/profile-migration.sql（先备份）；新库 database/init.sql 已有新增字段，不能再执行迁移。init.sql 含 DROP TABLE，不要对已有数据库重新运行。应用不会自动执行 MySQL DDL。
+配置 DB_URL、DB_USER、DB_PASSWORD 环境变量，启动时不要启用 dev。已有数据库执行一次 backend/database/profile-migration.sql（先备份）；新库 database/init.sql 已有新增字段，不能再执行迁移。init.sql 含 DROP TABLE，不要对已有数据库重新运行。已建好的开发库如需补充筛选示例，只执行 database/expand-activity-seeds.sql。应用不会自动执行 MySQL DDL。
 
 新增 nickname、student_no、deleted_at；学号以字符串保留前导零。学生必填学号，老师工号可空。身份类型可编辑不代表授予管理员权限，roles/email/account_status 不接受资料编辑请求。昵称/姓名最多 50，院系最多 100；学号/工号最多 50，仅字母数字和连字符。
 
