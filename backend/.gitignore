@@ -5,6 +5,8 @@ target/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
+/.tools/
+/.tools-startup.log
 
 ### STS ###
 .apt_generated

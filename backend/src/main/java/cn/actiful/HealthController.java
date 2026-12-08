@@ -19,6 +19,7 @@ public class HealthController {
     Map<String, Object> health() {
         db.queryForObject("SELECT 1", Integer.class);
         return ProfileController.ok(Map.of(
+            "service", "actiful-backend",
             "status", "UP",
             "database", "UP",
             "time", OffsetDateTime.now(ZoneId.of("Asia/Shanghai")).toString()

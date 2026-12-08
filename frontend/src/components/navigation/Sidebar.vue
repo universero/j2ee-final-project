@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { inject } from 'vue'
+import { themeKey } from '@/composables/theme'
 import { useRoute } from 'vue-router'
-import { House, Compass, PlusSquare, UserRound, Ticket } from 'lucide-vue-next'
+import { House, Compass, PlusSquare, UserRound, Ticket, Sun, Moon } from 'lucide-vue-next'
 
 defineOptions({ name: 'AppSidebar' })
 
 const route = useRoute()
+const themeControl = inject(themeKey)
 
 const navigation = [
   {
@@ -61,6 +64,24 @@ const navigation = [
     </nav>
 
     <div class="sidebar-footer self-end">
+      <button
+        v-if="themeControl"
+        class="sidebar-row sidebar-link sidebar-theme-toggle"
+        type="button"
+        :aria-label="themeControl.theme.value === 'dark' ? '切换浅色主题' : '切换深色主题'"
+        :title="themeControl.theme.value === 'dark' ? '切换浅色主题' : '切换深色主题'"
+        @click="themeControl.toggleTheme"
+      >
+        <span class="sidebar-icon">
+          <Sun
+            v-if="themeControl.theme.value === 'dark'"
+            :size="28"
+            :stroke-width="2"
+            aria-hidden="true"
+          />
+          <Moon v-else :size="28" :stroke-width="2" aria-hidden="true" />
+        </span>
+      </button>
       <RouterLink to="/login" aria-label="Log in" class="sidebar-row sidebar-link">
         <span class="sidebar-icon">
           <UserRound :size="28" :stroke-width="2" fill="none" aria-hidden="true" />
@@ -81,6 +102,10 @@ const navigation = [
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   backdrop-filter: blur(4px);
   transition: width 220ms ease-out;
+}
+
+:global([data-theme='light'] .app-sidebar) {
+  background: #aaa1b5;
 }
 
 .app-sidebar:has(.sidebar-row:focus-visible) {
@@ -154,6 +179,14 @@ const navigation = [
   margin-inline: var(--sidebar-inset);
   padding-block: 0.65rem;
   border-top: 1px solid var(--border);
+}
+
+.sidebar-theme-toggle {
+  width: var(--sidebar-icon-size);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
 
 .sidebar-footer .sidebar-row {

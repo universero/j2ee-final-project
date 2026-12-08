@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 import { CalendarDays, List, SlidersHorizontal, UsersRound } from 'lucide-vue-next'
 import { listActivities, type ActivityFilters, type ActivityListItem } from '@/services/activity'
 import ActivityCalendar from '@/components/event/ActivityCalendar.vue'
+import ActivityAgent from '@/components/event/ActivityAgent.vue'
 import { formatActivityTime, getActivityDate } from '@/utils/activityTime'
 
 const campuses = [
@@ -200,103 +201,106 @@ watchEffect(
           Discover events across campuses
         </p>
 
-        <form
-          class="relative mx-auto mt-6 flex max-w-lg translate-x-1.5 items-center gap-2 sm:translate-x-3"
-          @submit.prevent="applyFilters"
-          @pointerleave="$event.pointerType === 'mouse' && closeFilterPanel()"
-          @focusout="closeFiltersOnFocusOut"
-          @keydown.esc.stop="closeFilterPanel"
-        >
-          <div
-            class="flex min-w-0 flex-1 gap-2 rounded-full border border-white/35 bg-black/20 p-1.5 focus-within:border-white/80"
+        <div class="explore-tools">
+          <form
+            class="explore-search relative grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2"
+            @submit.prevent="applyFilters"
+            @pointerleave="$event.pointerType === 'mouse' && closeFilterPanel()"
+            @focusout="closeFiltersOnFocusOut"
+            @keydown.esc.stop="closeFilterPanel"
           >
-            <input
-              v-model="keyword"
-              type="search"
-              aria-label="搜索活动"
-              placeholder="Search activities"
-              class="min-w-0 flex-1 bg-transparent px-3 text-sm outline-none"
-            />
-            <button
-              type="submit"
-              class="rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-black"
-            >
-              Find
-            </button>
-          </div>
-
-          <div>
-            <button
-              type="button"
-              aria-label="活动筛选"
-              aria-controls="explore-filters"
-              :aria-expanded="filterPanelVisible"
-              class="filter-surface inline-flex size-11 items-center justify-center rounded-[1.2rem] border border-white/35 text-white hover:border-white/70"
-              @pointerenter="filterHovered = $event.pointerType === 'mouse'"
-              @click="filterOpened = !filterOpened"
-            >
-              <SlidersHorizontal :size="17" aria-hidden="true" />
-            </button>
-
             <div
-              v-show="filterPanelVisible"
-              id="explore-filters"
-              class="absolute inset-x-0 top-full z-10 pt-2 text-left"
+              class="flex min-w-0 flex-1 gap-2 rounded-full border border-white/35 bg-black/20 p-1.5 focus-within:border-white/80"
             >
-              <div
-                class="filter-surface grid grid-cols-2 gap-3 rounded-xl border border-white/35 p-3 shadow-lg sm:grid-cols-4"
+              <input
+                v-model="keyword"
+                type="search"
+                aria-label="搜索活动"
+                placeholder="Search activities"
+                class="min-w-0 flex-1 bg-transparent px-3 text-sm outline-none"
+              />
+              <button
+                type="submit"
+                class="rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-black"
               >
-                <label class="filter-label">
-                  校区
-                  <select v-model="campus" class="filter-control" @change="applyFilters">
-                    <option value="">全部校区</option>
-                    <option v-for="item in campuses" :key="item.name" :value="item.label">
-                      {{ item.label }}
-                    </option>
-                  </select>
-                </label>
-                <label class="filter-label">
-                  类型
-                  <select v-model="category" class="filter-control" @change="applyFilters">
-                    <option value="">全部类型</option>
-                    <option v-for="(label, value) in categories" :key="value" :value="value">
-                      {{ label }}
-                    </option>
-                  </select>
-                </label>
-                <label class="filter-label">
-                  开始日期
-                  <input
-                    v-model="startDate"
-                    type="date"
-                    class="filter-control"
-                    @change="applyFilters"
-                  />
-                </label>
-                <label class="filter-label">
-                  结束日期
-                  <input
-                    v-model="endDate"
-                    type="date"
-                    class="filter-control"
-                    @change="applyFilters"
-                  />
-                </label>
+                Find
+              </button>
+            </div>
+
+            <div class="contents">
+              <button
+                type="button"
+                aria-label="活动筛选"
+                aria-controls="explore-filters"
+                :aria-expanded="filterPanelVisible"
+                class="filter-surface inline-flex size-11 items-center justify-center rounded-[1.2rem] border border-white/35 text-white hover:border-white/70"
+                @pointerenter="filterHovered = $event.pointerType === 'mouse'"
+                @click="filterOpened = !filterOpened"
+              >
+                <SlidersHorizontal :size="17" aria-hidden="true" />
+              </button>
+
+              <div
+                v-show="filterPanelVisible"
+                id="explore-filters"
+                class="filter-dropdown col-span-3 row-start-2 pt-2 text-left"
+              >
+                <div
+                  class="filter-surface grid grid-cols-2 gap-3 rounded-xl border border-white/35 p-3 shadow-lg sm:grid-cols-4"
+                >
+                  <label class="filter-label">
+                    校区
+                    <select v-model="campus" class="filter-control" @change="applyFilters">
+                      <option value="">全部校区</option>
+                      <option v-for="item in campuses" :key="item.name" :value="item.label">
+                        {{ item.label }}
+                      </option>
+                    </select>
+                  </label>
+                  <label class="filter-label">
+                    类型
+                    <select v-model="category" class="filter-control" @change="applyFilters">
+                      <option value="">全部类型</option>
+                      <option v-for="(label, value) in categories" :key="value" :value="value">
+                        {{ label }}
+                      </option>
+                    </select>
+                  </label>
+                  <label class="filter-label">
+                    开始日期
+                    <input
+                      v-model="startDate"
+                      type="date"
+                      class="filter-control"
+                      @change="applyFilters"
+                    />
+                  </label>
+                  <label class="filter-label">
+                    结束日期
+                    <input
+                      v-model="endDate"
+                      type="date"
+                      class="filter-control"
+                      @change="applyFilters"
+                    />
+                  </label>
+                </div>
               </div>
             </div>
-          </div>
-          <button
-            type="button"
-            :aria-label="calendarOpen ? '切换到活动列表' : '切换到月历'"
-            :aria-pressed="calendarOpen"
-            aria-controls="explore-activity-view"
-            class="filter-surface inline-flex size-11 shrink-0 items-center justify-center rounded-[1.2rem] border border-white/35 text-white hover:border-white/70 aria-pressed:border-white"
-            @click="toggleCalendar"
-          >
-            <List v-if="calendarOpen" :size="18" aria-hidden="true" />
-            <CalendarDays v-else :size="18" aria-hidden="true" />
-          </button>
-        </form>
+            <button
+              type="button"
+              :aria-label="calendarOpen ? '切换到活动列表' : '切换到月历'"
+              :aria-pressed="calendarOpen"
+              aria-controls="explore-activity-view"
+              class="filter-surface inline-flex size-11 shrink-0 items-center justify-center rounded-[1.2rem] border border-white/35 text-white hover:border-white/70 aria-pressed:border-white"
+              @click="toggleCalendar"
+            >
+              <List v-if="calendarOpen" :size="18" aria-hidden="true" />
+              <CalendarDays v-else :size="18" aria-hidden="true" />
+            </button>
+          </form>
+          <ActivityAgent />
+        </div>
         <p v-if="filterError" role="alert" class="mt-3 text-sm text-rose-100">{{ filterError }}</p>
       </div>
     </section>
@@ -474,5 +478,32 @@ watchEffect(
   --prism-top-duration: 8s;
   --prism-top-y-start: 12%;
   --prism-top-y-end: 88%;
+}
+</style>
+
+<style scoped>
+.explore-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 32rem) minmax(0, 24rem);
+  align-items: start;
+  gap: 1.25rem;
+  max-width: 58rem;
+  margin: 1.5rem auto 0;
+}
+.explore-search {
+  margin: 0;
+}
+.explore-tools :deep(.ticket-agent) {
+  width: 100%;
+  margin: 0;
+}
+.explore-tools :deep(.launcher) {
+  min-height: 2.75rem;
+}
+@media (max-width: 900px) {
+  .explore-tools {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 32rem;
+  }
 }
 </style>
