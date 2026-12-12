@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
-import { ArrowUp, PencilLine } from 'lucide-vue-next'
+import { ArrowUp, ChevronDown, Clock3, MapPin, PencilLine, RotateCcw } from 'lucide-vue-next'
 import { accountRequest } from '@/services/account'
 
 const root = ref<HTMLElement>()
@@ -145,82 +145,112 @@ function edit(i: number) {
       </span>
       <span class="label">AA · 帮我找活动</span>
     </button>
-    <div v-if="opened" class="agent-popover">
-      <section class="chat" aria-label="AA活动助手">
-        <fieldset :disabled="busy">
-          <div class="chat-actions">
-            <button type="button" @click="reset">重新开始</button>
-            <button type="button" @click="opened = false" aria-label="收起对话框">收起</button>
-          </div>
-          <div v-if="answers.some(Boolean)" class="chips">
-            <template v-for="(a, i) in answers" :key="i">
-              <button v-if="a" :aria-label="'修改偏好：' + a" @click="edit(i)">
-                {{ a }} <PencilLine :size="15" aria-hidden="true" />
+    <Transition name="agent-pop">
+      <div v-if="opened" class="agent-popover">
+        <section class="chat" aria-label="AA活动助手">
+          <header class="chat-header">
+            <span class="mascot mini" aria-hidden="true">
+              <img src="/images/ticket-body.webp" alt="" />
+            </span>
+            <span class="chat-title">
+              <b>AA 活动助手</b>
+              <small>回答几个问题，帮你挑活动</small>
+            </span>
+            <span class="chat-actions">
+              <button
+                type="button"
+                aria-label="重新开始"
+                title="重新开始"
+                :disabled="busy"
+                @click="reset"
+              >
+                <RotateCcw :size="16" aria-hidden="true" />
               </button>
-            </template>
-          </div>
-          <strong>{{ question?.title ?? '还想调整什么？也可以直接查看推荐。' }}</strong
-          ><small v-if="multi">可多选</small>
-          <div v-if="question" class="chips">
-            <button
-              v-for="o in question.options"
-              :key="o"
-              :aria-pressed="choices.includes(o)"
-              @click="choose(o)"
-            >
-              {{ o }}
-            </button>
-          </div>
-          <form @submit.prevent="send(false)">
-            <div class="composer">
-              <template v-for="(tag, index) in tags" :key="tag">
-                <span v-if="index" aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  class="tag"
-                  :aria-label="'移除标签：' + tag"
-                  @click="removeTag(tag)"
-                >
-                  {{ tag }}
+              <button type="button" aria-label="收起对话框" title="收起" @click="opened = false">
+                <ChevronDown :size="18" aria-hidden="true" />
+              </button>
+            </span>
+          </header>
+          <fieldset :disabled="busy">
+            <div v-if="answers.some(Boolean)" class="chips chips-review">
+              <template v-for="(a, i) in answers" :key="i">
+                <button v-if="a" :aria-label="'修改偏好：' + a" @click="edit(i)">
+                  {{ a }} <PencilLine :size="14" aria-hidden="true" />
                 </button>
               </template>
-              <span v-if="tags.length && input.trim()" aria-hidden="true">·</span>
-              <input
-                v-model="input"
-                @blur="commitText"
-                maxlength="300"
-                aria-label="告诉AA你的偏好"
-                placeholder="也可以自己说说想法…"
-              />
             </div>
-            <button class="send" aria-label="发送" :disabled="!canSend">
-              <ArrowUp :size="20" aria-hidden="true" />
+            <p class="question">
+              <strong>{{ question?.title ?? '还想调整什么？也可以直接查看推荐。' }}</strong>
+              <small v-if="multi">可多选</small>
+            </p>
+            <div v-if="question" class="chips">
+              <button
+                v-for="o in question.options"
+                :key="o"
+                type="button"
+                :aria-pressed="choices.includes(o)"
+                @click="choose(o)"
+              >
+                {{ o }}
+              </button>
+            </div>
+            <form @submit.prevent="send(false)">
+              <div class="composer">
+                <template v-for="(tag, index) in tags" :key="tag">
+                  <span v-if="index" aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    class="tag"
+                    :aria-label="'移除标签：' + tag"
+                    @click="removeTag(tag)"
+                  >
+                    {{ tag }}
+                  </button>
+                </template>
+                <span v-if="tags.length && input.trim()" aria-hidden="true">·</span>
+                <input
+                  v-model="input"
+                  @blur="commitText"
+                  maxlength="300"
+                  aria-label="告诉AA你的偏好"
+                  placeholder="也可以自己说说想法…"
+                />
+              </div>
+              <button class="send" aria-label="发送" :disabled="!canSend">
+                <ArrowUp :size="20" aria-hidden="true" />
+              </button>
+            </form>
+            <button v-if="answers.some(Boolean) || canSend" class="find" @click="send(true)">
+              查看我的专属推荐
             </button>
-          </form>
-          <button v-if="answers.some(Boolean) || canSend" class="find" @click="send(true)">
-            查看我的专属推荐
-          </button>
-        </fieldset>
-        <p v-if="busy" role="status">AA正在整理你的偏好…</p>
-        <p v-if="error" role="alert">{{ error }}</p>
-      </section>
-      <section v-if="opened && searched" class="results" aria-label="专属推荐" tabindex="0">
-        <strong>我的专属推荐 · {{ items.length }} 场</strong>
-        <p v-if="!items.length">暂时没有符合条件且可报名的活动，可以调整上面的时间或校区。</p>
-        <RouterLink
-          v-for="item in items"
-          :key="item.id"
-          :to="{ name: 'activity-detail', params: { id: item.id } }"
-        >
-          <b>{{ item.title }}</b>
-          <span
-            >{{ item.start.replace('T', ' ').slice(0, 16) }} 至
-            {{ item.end.replace('T', ' ').slice(0, 16) }}</span
+          </fieldset>
+          <p v-if="busy" role="status" class="status-note">
+            AA正在整理你的偏好<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          </p>
+          <p v-if="error" role="alert" class="status-note error">{{ error }}</p>
+        </section>
+        <section v-if="opened && searched" class="results" aria-label="专属推荐" tabindex="0">
+          <strong>我的专属推荐 · {{ items.length }} 场</strong>
+          <p v-if="!items.length">暂时没有符合条件且可报名的活动，可以调整上面的时间或校区。</p>
+          <RouterLink
+            v-for="item in items"
+            :key="item.id"
+            :to="{ name: 'activity-detail', params: { id: item.id } }"
           >
-          <span>{{ item.campus }} · {{ item.location }} · {{ item.reason }}</span>
-        </RouterLink>
-      </section>
-    </div>
+            <b>{{ item.title }}</b>
+            <span class="result-meta">
+              <Clock3 :size="14" aria-hidden="true" />
+              {{ item.start.replace('T', ' ').slice(0, 16) }} 至
+              {{ item.end.replace('T', ' ').slice(0, 16) }}
+            </span>
+            <span class="result-meta">
+              <MapPin :size="14" aria-hidden="true" />{{ item.campus }} · {{ item.location }} ·
+              {{ item.reason }}
+            </span>
+          </RouterLink>
+        </section>
+      </div>
+    </Transition>
   </div>
 </template>
 
@@ -324,15 +354,15 @@ function edit(i: number) {
 .results {
   position: relative;
   isolation: isolate;
-  margin-top: 1rem;
-  padding: 1rem 1.25rem;
+  margin-top: 0.85rem;
+  padding: 1rem 1.15rem 1.1rem;
   text-align: left;
-  color: var(--foreground);
-  --panel: color-mix(in srgb, var(--surface) 60%, transparent);
+  color: #41294c;
+  --panel: rgb(255 247 252 / 88%);
 }
 :global([data-theme='light']) .chat,
 :global([data-theme='light']) .results {
-  --panel: rgb(170 161 181 / 60%);
+  --panel: rgb(255 251 254 / 94%);
 }
 .chat::before,
 .results::before {
@@ -341,22 +371,94 @@ function edit(i: number) {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  border-radius: 1.6rem;
+  border-radius: 1.35rem;
   background: var(--panel);
-  filter: blur(5px);
+  border: 1px solid #eac9e1;
+  box-shadow: 0 2px 10px rgb(64 28 53 / 8%);
 }
-.chips,
-form {
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid #eac9e1;
+}
+.mascot.mini {
+  flex: 0 0 auto;
+  width: 2.4rem;
+}
+.chat-title {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+.chat-title b {
+  font-size: 0.95rem;
+}
+.chat-title small,
+.question small {
+  font-size: 0.72rem;
+  color: color-mix(in srgb, #41294c 62%, #fff7fc);
+}
+.chat-actions {
+  display: flex;
+  gap: 0.3rem;
+}
+.chat-actions button {
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+.chat-actions button:hover:enabled {
+  background: color-mix(in srgb, #41294c 10%, transparent);
+}
+.question {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0.9rem 0 0;
+  font-size: 0.95rem;
+}
+.question strong {
+  font-weight: 700;
+}
+.chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0.8rem 0;
+  gap: 0.45rem;
+  margin: 0.7rem 0;
+}
+.chips button {
+  border-color: color-mix(in srgb, #41294c 22%, transparent);
+  background: rgb(255 255 255 / 60%);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 150ms ease;
+}
+.chips button:hover:enabled {
+  border-color: #d7bce9;
+  transform: translateY(-1px);
+}
+.chips-review button {
+  border-color: transparent;
+  background: #e3cef1;
+  color: #41294c;
+}
+form {
+  display: flex;
+  align-items: stretch;
+  gap: 0.45rem;
+  margin: 0.85rem 0 0;
 }
 .chat button,
 .chat input {
-  border: 0;
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--foreground) 12%, transparent);
+  background: color-mix(in srgb, #41294c 9%, transparent);
   color: inherit;
 }
 .chat button {
@@ -368,7 +470,7 @@ form {
   cursor: pointer;
 }
 .chat button:hover:enabled {
-  background: color-mix(in srgb, var(--foreground) 24%, transparent);
+  background: color-mix(in srgb, #41294c 18%, transparent);
 }
 .chat button[aria-pressed='true'],
 .chat .find,
@@ -376,14 +478,19 @@ form {
   background: #e3cef1;
   color: #41294c;
 }
-.chat button[aria-pressed='true']:hover:enabled,
+.chat button[aria-pressed='true']:hover:enabled {
+  background: #dcbceb;
+}
 .chat .find:hover:enabled,
 .chat .send:hover:enabled {
-  background: #e3cef1;
-  opacity: 0.9;
+  background: #dcbceb;
+  opacity: 1;
 }
-.chat small {
-  margin-inline-start: 0.6rem;
+.chat button:focus-visible,
+.chat input:focus-visible,
+.results a:focus-visible {
+  outline: 2px solid #b98fd4;
+  outline-offset: 2px;
 }
 .chat input {
   min-width: 0;
@@ -397,18 +504,23 @@ form {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.35rem;
-  padding: 0.35rem 0.65rem;
+  padding: 0.4rem 0.7rem;
   border-radius: 1.25rem;
-  background: color-mix(in srgb, var(--foreground) 12%, transparent);
+  background: rgb(255 255 255 / 60%);
+  border-color: color-mix(in srgb, #41294c 18%, transparent);
 }
 .composer:focus-within {
-  outline: 2px solid #d7bce9;
+  outline: none;
+  border-color: #b98fd4;
+  box-shadow: 0 0 0 3px rgb(185 143 212 / 22%);
 }
 .composer input {
-  flex: 1 1 9rem;
+  flex: 1 1 8rem;
   background: transparent;
-  padding: 0.3rem;
+  padding: 0.3rem 0.1rem;
   outline: none;
+  border-color: transparent;
+  font-size: 0.9rem;
 }
 .chat .tag,
 .chat .tag:hover:enabled {
@@ -419,26 +531,104 @@ form {
   overflow-wrap: anywhere;
 }
 .chat .send {
-  width: 2.65rem;
-  height: 2.65rem;
+  width: 2.9rem;
   padding: 0;
+  border-radius: 1.25rem;
 }
 .chat .send:disabled {
   opacity: 0.45;
   cursor: default;
 }
+.chat .find {
+  width: 100%;
+  margin-top: 0.7rem;
+  padding: 0.68rem 1rem;
+  font-weight: 700;
+  border-radius: 1.25rem;
+  transition:
+    background-color 150ms ease,
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+.chat .find:hover:enabled {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgb(227 206 241 / 55%);
+}
+.status-note {
+  margin: 0.8rem 0 0;
+  font-size: 0.85rem;
+  color: color-mix(in srgb, #41294c 78%, #fff7fc);
+}
+.status-note.error {
+  font-weight: 600;
+  color: #b3123c;
+}
+.dots {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 0.35rem;
+}
+.dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: blink 1.2s infinite;
+}
+.dots i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.dots i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes blink {
+  0%,
+  60%,
+  100% {
+    opacity: 0.25;
+  }
+  30% {
+    opacity: 1;
+  }
+}
 .results {
-  max-height: 19rem;
-  overflow: auto;
+  margin-top: 0.85rem;
+}
+.results > strong {
+  display: block;
+  font-size: 0.92rem;
+}
+.results p {
+  margin: 0.5rem 0 0.2rem;
+  font-size: 0.85rem;
 }
 .results a {
   display: grid;
-  gap: 0.25rem;
-  padding: 0.65rem 0;
-  border-top: 1px solid #eac9e1;
+  gap: 0.3rem;
+  margin-top: 0.5rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.9rem;
+  background: rgb(255 255 255 / 45%);
+  transition:
+    background-color 150ms ease,
+    transform 150ms ease;
 }
-.results span {
-  font-size: 0.85rem;
+.results a:hover {
+  background: rgb(255 255 255 / 85%);
+  transform: translateX(2px);
+}
+.results b {
+  font-size: 0.92rem;
+}
+.result-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: color-mix(in srgb, #41294c 72%, #fff7fc);
+}
+.result-meta svg {
+  flex: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .mascot,
@@ -449,6 +639,18 @@ form {
   .launcher,
   .label {
     transition: none;
+  }
+  .agent-pop-enter-active,
+  .agent-pop-leave-active {
+    transition: none;
+  }
+  .chips button,
+  .chat .find,
+  .results a {
+    transition: none;
+  }
+  .dots i {
+    animation: none;
   }
 }
 </style>
@@ -461,31 +663,34 @@ form {
   position: absolute;
   top: calc(100% + 0.65rem);
   right: 0;
-  width: min(46rem, calc(100vw - var(--app-sidebar-width) - 5rem));
+  width: min(26rem, calc(100vw - var(--app-sidebar-width) - 4rem));
   z-index: 30;
-  max-height: min(36rem, 70svh);
+  max-height: min(34rem, 72svh);
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-radius: 1.6rem;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 12px 40px rgb(40 20 45 / 12%);
+  scrollbar-width: thin;
+  transform-origin: top right;
+}
+.agent-pop-enter-active {
+  transition:
+    opacity 220ms cubic-bezier(0.2, 0, 0, 1),
+    transform 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+.agent-pop-leave-active {
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+.agent-pop-enter-from,
+.agent-pop-leave-to {
+  opacity: 0;
+  transform: translateY(-0.4rem) scale(0.97);
 }
 .chat {
   margin-top: 0;
 }
 .results {
-  margin-top: 0.5rem;
-  max-height: none;
-}
-.chat-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  margin-bottom: 0.6rem;
-}
-.chat-actions button {
-  padding: 0.25rem 0.65rem;
-  font-size: 0.8rem;
+  margin-top: 0.85rem;
 }
 @media (max-width: 900px) {
   .agent-popover {
