@@ -11,11 +11,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
-@SpringBootTest(properties={"actiful.avatar-directory=${java.io.tmpdir}/actiful-test-avatars","spring.datasource.url=jdbc:h2:mem:test;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE"})
+@SpringBootTest(properties={"actiful.avatar-directory=${java.io.tmpdir}/actiful-test-avatars","spring.datasource.url=jdbc:h2:mem:test;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE","spring.datasource.driver-class-name=org.h2.Driver"})
 @ActiveProfiles("dev") @AutoConfigureMockMvc
 class ProfileTests {
  @Autowired MockMvc mvc; @Autowired JdbcTemplate db;
- @BeforeEach void reset(){db.update("UPDATE users SET account_status=1,deleted_at=NULL WHERE id IN(1,2)");}
+ @BeforeEach void reset(){
+  db.update("UPDATE users SET email='student1@example.edu.cn',name='张同学',nickname='校园漫游者',student_no=NULL,avatar_url=NULL,user_type='STUDENT',department='计算机科学与技术学院',account_status=1,deleted_at=NULL WHERE id=1");
+  db.update("UPDATE users SET email='teacher@example.edu.cn',name='李老师',nickname='校园同行者',student_no=NULL,avatar_url=NULL,user_type='TEACHER',department='软件工程学院',account_status=1,deleted_at=NULL WHERE id=2");
+  db.update("MERGE INTO user_roles(user_id,role_name) KEY(user_id,role_name) VALUES(1,'USER'),(2,'USER')");
+ }
  MockHttpSession login(long id) throws Exception {
   return (MockHttpSession)mvc.perform(post("/api/auth/dev-login").with(csrf()).contentType("application/json").content("{\"userId\":"+id+"}")).andExpect(status().isOk()).andReturn().getRequest().getSession();
  }
