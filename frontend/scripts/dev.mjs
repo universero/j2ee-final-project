@@ -23,7 +23,9 @@ async function healthy() {
   try {
     const response = await fetch(`http://127.0.0.1:${port}/api/health`, {signal: AbortSignal.timeout(2000)})
     const body = await response.json()
-    return response.ok && body.service === 'actiful-backend' && body.status === 'UP'
+    // 后端接口统一为 {code, data} 结构；兼容早期的扁平响应。
+    const health = body?.data ?? body
+    return response.ok && health?.service === 'actiful-backend' && health?.status === 'UP'
   } catch { return false }
 }
 async function occupied() {
