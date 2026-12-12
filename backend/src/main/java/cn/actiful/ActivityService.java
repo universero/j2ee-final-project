@@ -45,10 +45,12 @@ public class ActivityService {
 
     private final JdbcTemplate db;
     private final ProfileController profiles;
+    private final NotificationService notifications;
 
-    public ActivityService(JdbcTemplate db, ProfileController profiles) {
+    public ActivityService(JdbcTemplate db, ProfileController profiles, NotificationService notifications) {
         this.db = db;
         this.profiles = profiles;
+        this.notifications = notifications;
     }
 
     public record SaveActivity(
@@ -292,6 +294,7 @@ public class ActivityService {
                  WHERE user_id=? AND activity_id=?
                 """, name, email, now, userId, id);
         }
+        notifications.notifyRegistration(userId, id, activity.title(), activity.startTime(), now);
         return detail(findPublic(id), userId);
     }
 

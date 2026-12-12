@@ -89,6 +89,26 @@ ALTER TABLE activity_registrations ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP
 CREATE UNIQUE INDEX IF NOT EXISTS uk_dev_registration_user_activity
  ON activity_registrations(user_id, activity_id);
 
+-- 通知：报名确认与日程提醒。(user_id, activity_id, dedup_key) 唯一索引保证同一事件只推送一次。
+CREATE TABLE IF NOT EXISTS notifications (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT,
+ user_id BIGINT NOT NULL,
+ activity_id BIGINT NOT NULL,
+ type VARCHAR(40) NOT NULL,
+ dedup_key VARCHAR(80) NOT NULL,
+ title VARCHAR(200) NOT NULL DEFAULT '',
+ content VARCHAR(500) NOT NULL DEFAULT '',
+ read_at TIMESTAMP NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_dev_notification_dedup
+ ON notifications(user_id, activity_id, dedup_key);
+CREATE INDEX IF NOT EXISTS idx_dev_notification_user_time
+ ON notifications(user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_dev_notification_user_read
+ ON notifications(user_id, read_at);
+
 MERGE INTO activity_categories (id,name,parent_id,sort_order) KEY(id) VALUES
  (100,'交流体验',NULL,1),
  (101,'讲座',100,1),

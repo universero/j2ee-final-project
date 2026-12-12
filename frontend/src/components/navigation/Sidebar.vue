@@ -3,6 +3,7 @@ import { inject } from 'vue'
 import { themeKey } from '@/composables/theme'
 import { useRoute } from 'vue-router'
 import { House, Compass, PlusSquare, UserRound, Ticket, Sun, Moon } from 'lucide-vue-next'
+import NotificationBell from '@/components/navigation/NotificationBell.vue'
 
 defineOptions({ name: 'AppSidebar' })
 
@@ -64,6 +65,7 @@ const navigation = [
     </nav>
 
     <div class="sidebar-footer self-end">
+      <NotificationBell />
       <button
         v-if="themeControl"
         class="sidebar-row sidebar-link sidebar-theme-toggle"

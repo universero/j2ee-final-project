@@ -16,6 +16,7 @@ CREATE DATABASE IF NOT EXISTS campus_activity
 USE campus_activity;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS notifications;
 DROP TABLE IF EXISTS activity_registrations;
 DROP TABLE IF EXISTS activities;
 DROP TABLE IF EXISTS activity_categories;
@@ -211,6 +212,28 @@ CREATE TABLE activity_registrations (
   DEFAULT CHARACTER SET = utf8mb4
   COLLATE = utf8mb4_unicode_ci
   COMMENT = '活动报名关系';
+
+-- 活动通知：报名确认与日程提醒。(user_id, activity_id, dedup_key) 唯一保证同一事件只推送一次。
+CREATE TABLE notifications (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '通知主键',
+  user_id BIGINT UNSIGNED NOT NULL COMMENT '接收用户主键',
+  activity_id BIGINT UNSIGNED NOT NULL COMMENT '关联活动主键',
+  type VARCHAR(40) NOT NULL COMMENT 'REGISTRATION / REMINDER_DAY / REMINDER_HOUR',
+  dedup_key VARCHAR(80) NOT NULL COMMENT '同一事件只推送一次的去重键',
+  title VARCHAR(200) NOT NULL COMMENT '活动标题快照',
+  content VARCHAR(500) NOT NULL COMMENT '通知内容',
+  read_at DATETIME(3) NULL COMMENT '已读时间，NULL 表示未读',
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+    ON UPDATE CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_notifications_dedup (user_id, activity_id, dedup_key),
+  KEY idx_notifications_user_time (user_id, created_at),
+  KEY idx_notifications_user_read (user_id, read_at)
+) ENGINE = InnoDB
+  DEFAULT CHARACTER SET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci
+  COMMENT = '活动通知';
 
 -- 固定分类种子；ID 与 frontend/src/constants/activityCategories.ts 保持一致。
 INSERT INTO activity_categories (id, name, parent_id, sort_order)
