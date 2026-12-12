@@ -483,11 +483,14 @@ watchEffect(
 
 <style scoped>
 .explore-tools {
+  --agent-gap: 1.25rem;
+  /* 与 ActivityAgent 收起时的宽度保持一致：左右内边距 0.25rem × 2 + 吉祥物 4rem + 边框 1px × 2 */
+  --agent-collapsed-width: calc(4.5rem + 2px);
   display: grid;
-  grid-template-columns: minmax(0, 32rem) minmax(0, 24rem);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 1.25rem;
-  max-width: 58rem;
+  max-width: 32rem;
   margin: 1.5rem auto 0;
 }
 .explore-search {
@@ -500,10 +503,30 @@ watchEffect(
 .explore-tools :deep(.launcher) {
   min-height: 2.75rem;
 }
-@media (max-width: 900px) {
+@media (min-width: 901px) {
   .explore-tools {
-    grid-template-columns: minmax(0, 1fr);
-    max-width: 32rem;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 0;
+    max-width: none;
+  }
+  .explore-search {
+    flex: 0 1 32rem;
+    min-width: 0;
+  }
+  .explore-tools :deep(.ticket-agent) {
+    flex: 0 0 auto;
+    width: auto;
+    margin: 0 0 0 var(--agent-gap);
+  }
+}
+/* 可悬停的桌面端：助手默认收起，在搜索栏左侧垫一块等宽占位，让搜索栏保持居中；
+   助手展开变宽后整行重新居中，搜索栏随之向左让位 */
+@media (hover: hover) and (min-width: 901px) {
+  .explore-tools::before {
+    content: '';
+    flex: 0 0 calc(var(--agent-collapsed-width) + var(--agent-gap));
   }
 }
 </style>

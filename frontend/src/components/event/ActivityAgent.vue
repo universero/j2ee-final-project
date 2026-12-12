@@ -136,13 +136,14 @@ function edit(i: number) {
 </script>
 
 <template>
-  <div ref="root" class="ticket-agent" @keydown.esc="opened = false">
+  <div ref="root" class="ticket-agent" :class="{ 'is-open': opened }" @keydown.esc="opened = false">
     <button class="launcher" :aria-expanded="opened" @click="opened = !opened">
       <span class="mascot" :class="{ fold: opened, walk: busy }" aria-hidden="true">
         <img class="leg left" src="/images/ticket-leg-0.webp" alt="" />
         <img class="leg right" src="/images/ticket-leg-1.webp" alt="" />
-        <img src="/images/ticket-body.webp" alt="" /> </span
-      >AA · 帮我找活动
+        <img src="/images/ticket-body.webp" alt="" />
+      </span>
+      <span class="label">AA · 帮我找活动</span>
     </button>
     <div v-if="opened" class="agent-popover">
       <section class="chat" aria-label="AA活动助手">
@@ -225,29 +226,57 @@ function edit(i: number) {
 
 <style scoped>
 .ticket-agent {
+  --mascot-width: 4rem;
+  --launcher-ease: cubic-bezier(0.2, 0, 0, 1);
   position: relative;
   margin: 1rem auto 0;
   max-width: 46rem;
   color: #401c35;
 }
 .launcher {
-  background: #fff7fc;
-  border: 1px solid #eac9e1;
-  border-radius: 1rem;
-}
-.launcher {
-  display: inline-flex;
+  display: inline-grid;
+  grid-template-columns: var(--mascot-width) 1fr;
   align-items: center;
   padding: 0.25rem 0.9rem 0.25rem 0.25rem;
   font-weight: 700;
+  background: #fff7fc;
+  border: 1px solid #eac9e1;
   border-radius: 2rem;
 }
 .mascot {
   display: inline-block;
   position: relative;
-  width: 4rem;
+  width: var(--mascot-width);
   aspect-ratio: 1.5;
   transform-origin: 50% 80%;
+}
+.label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+/* 桌面端默认收起，只露出吉祥物；悬停、键盘聚焦或面板打开时再向右展开出文字 */
+@media (hover: hover) and (min-width: 901px) {
+  .launcher {
+    grid-template-columns: var(--mascot-width) 0fr;
+    padding-right: 0.25rem;
+    transition:
+      grid-template-columns 0.28s var(--launcher-ease),
+      padding 0.28s var(--launcher-ease);
+  }
+  .label {
+    opacity: 0;
+    transition: opacity 0.12s ease;
+  }
+  .ticket-agent:is(:hover, .is-open, :has(:focus-visible)) .launcher {
+    grid-template-columns: var(--mascot-width) 1fr;
+    padding-right: 0.9rem;
+    transition-duration: 0.45s;
+  }
+  .ticket-agent:is(:hover, .is-open, :has(:focus-visible)) .label {
+    opacity: 1;
+    transition: opacity 0.4s var(--launcher-ease) 0.08s;
+  }
 }
 .mascot img {
   position: absolute;
@@ -415,6 +444,10 @@ form {
   .mascot,
   .mascot .leg {
     animation: none !important;
+    transition: none;
+  }
+  .launcher,
+  .label {
     transition: none;
   }
 }
