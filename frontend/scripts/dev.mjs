@@ -4,6 +4,16 @@ import path from 'node:path'
 import net from 'node:net'
 const frontendDir = fileURLToPath(new URL('..', import.meta.url))
 const backendDir = path.resolve(frontendDir, '../backend')
+const showcase = process.argv[2] === '--showcase'
+if (showcase) {
+  process.argv.splice(2, 1)
+  Object.assign(process.env, {
+    VITE_SHOWCASE: 'true', VITE_API_BASE_URL: '/api',
+    VITE_ACCOUNT_BACKEND: 'true', VITE_ACTIVITY_DEMO: 'false',
+    VITE_LANDING_ACTIVITIES_URL: '', VITE_LANDING_EVENTS_URL: '',
+    JAVA_TOOL_OPTIONS: (process.env.JAVA_TOOL_OPTIONS || '') + ' -Duser.timezone=Asia/Shanghai',
+  })
+}
 const port = 8081
 let backend, frontend, stopping = false
 function launch(command, args, cwd) {
@@ -25,7 +35,11 @@ async function healthy() {
     const body = await response.json()
     // 后端接口统一为 {code, data} 结构；兼容早期的扁平响应。
     const health = body?.data ?? body
-    return response.ok && health?.service === 'actiful-backend' && health?.status === 'UP'
+    if (showcase) {
+      const ready = await fetch('http://127.0.0.1:8081/api/activities?pageSize=1')
+      if (!ready.ok || (await ready.json()).data.total < 150) return false
+    }
+    return response.ok && health?.service === "actiful-backend" && health?.status === "UP"
   } catch { return false }
 }
 async function occupied() {
@@ -38,10 +52,11 @@ async function occupied() {
   })
 }
 try {
+  if (showcase && await occupied()) throw new Error('请先停止占用 8081 的后端，再启动独立演示库。')
   if (!await healthy()) {
     if (await occupied()) throw new Error('8081 已被其他服务占用或后端不健康，请先检查该端口。')
     console.log('正在启动后端；首次下载依赖可能需要几分钟，请保持终端运行。')
-    backend = launch('./mvnw', ['spring-boot:run', '-Dspring-boot.run.profiles=dev'], backendDir)
+    backend = launch('./mvnw', ['spring-boot:run', showcase ? '-Dspring-boot.run.profiles=dev,showcase' : '-Dspring-boot.run.profiles=dev'], backendDir)
     backend.on('error', error => {console.error('后端无法启动：', error.message);stop(1)})
     backend.on('exit', code => {if (!stopping) {console.error(`后端已停止（${code}），同时关闭前端，请处理上方错误后重新运行 npm run dev。`);stop(1)}})
     const deadline = Date.now() + 600000

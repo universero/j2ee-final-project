@@ -88,7 +88,10 @@ export async function request<T = unknown>(
   }
   if (session && !['GET', 'HEAD', 'OPTIONS'].includes(options.method?.toUpperCase() ?? 'GET')) {
     const csrfToken = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content
-    if (csrfToken) headers.set('X-CSRF-Token', csrfToken)
+    if (import.meta.env.VITE_SHOWCASE === 'true' && !headers.has('X-CSRF-Token') && path.startsWith('/')) {
+      const csrf = await request<{ token: string }>('/auth/csrf', { session: true })
+      headers.set('X-CSRF-Token', csrf.token)
+    } else if (csrfToken && !headers.has('X-CSRF-Token')) headers.set('X-CSRF-Token', csrfToken)
   }
   // options 中的 method、signal 等选项原样传给 fetch。未指定 method 时，fetch 默认用 GET。
   const response = await fetch(url, {

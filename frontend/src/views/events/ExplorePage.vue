@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch, watchEffect } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, ref, nextTick, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { CalendarDays, List, SlidersHorizontal, UsersRound } from 'lucide-vue-next'
 import { listActivities, type ActivityFilters, type ActivityListItem } from '@/services/activity'
 import ActivityCalendar from '@/components/event/ActivityCalendar.vue'
@@ -28,7 +28,8 @@ interface ActivityGroup {
   campus?: string
   items: ActivityListItem[]
   page: number
-  hasMore: boolean
+  totalPages: number
+  total: number
   failed: boolean
 }
 
@@ -56,14 +57,22 @@ function toggleCalendar() {
     closeFilterPanel()
   }
   calendarOpen.value = !calendarOpen.value
-  if (!calendarOpen.value && !hasActivities.value) void loadMore()
+  if (!calendarOpen.value && !hasActivities.value) void loadPage()
 }
-const sentinel = useTemplateRef('sentinel')
-const grouped = computed(() => {
-  const { keyword, category, startDate, endDate } = filters.value
-  return !keyword && !category && !startDate && !endDate
+const route = useRoute()
+const router = useRouter()
+const previewSize = 8
+const expanded = computed(() => campuses.find((c) => c.name === route.query.view))
+const page = computed(() => {
+  const n = Number(route.query.page)
+  return expanded.value && Number.isSafeInteger(n) && n > 0 ? n : 1
 })
-const hasMore = computed(() => groups.value.some((group) => group.hasMore && !group.failed))
+function destination(view?: string, number = 1) {
+  return {
+    name: 'explore',
+    query: { ...route.query, view, page: number > 1 ? String(number) : undefined },
+  }
+}
 const hasFailed = computed(() => groups.value.some((group) => group.failed))
 const hasActivities = computed(() => groups.value.some((group) => group.items.length))
 let controller: AbortController
@@ -90,19 +99,24 @@ function applyFilters() {
   }
 
   filterError.value = ''
-  filters.value = {
-    keyword: keyword.value.trim() || undefined,
-    campus: campus.value || undefined,
-    category: category.value || undefined,
-    startDate: startDate.value || undefined,
-    endDate: endDate.value || undefined,
-  }
+  const stay = expanded.value && campus.value === expanded.value.label
+  void router.replace({
+    name: 'explore',
+    query: {
+      keyword: keyword.value.trim() || undefined,
+      campus: stay ? route.query.campus : campus.value || undefined,
+      category: category.value || undefined,
+      startDate: startDate.value || undefined,
+      endDate: endDate.value || undefined,
+      view: stay ? expanded.value?.name : undefined,
+    },
+  })
 }
 
-async function loadMore(retry = false) {
+async function loadPage(retry = false) {
   if (loading.value) return
 
-  const pending = groups.value.filter((group) => group.hasMore && group.failed === retry)
+  const pending = groups.value.filter((group) => group.failed === retry)
   if (!pending.length) return
 
   const { signal } = controller
@@ -121,15 +135,11 @@ async function loadMore(retry = false) {
         )
         if (signal.aborted) return
 
-        const seen = new Set(group.items.map((activity) => activity.id))
-        for (const activity of result.items) {
-          if (seen.has(activity.id)) continue
-          seen.add(activity.id)
-          group.items.push(activity)
-        }
-
-        group.hasMore = result.page < result.totalPages
-        group.page = result.page + 1
+        group.items = expanded.value ? result.items : result.items.slice(0, previewSize)
+        group.total = result.total
+        group.totalPages = result.totalPages
+        if (expanded.value && result.totalPages > 0 && group.page > result.totalPages)
+          void router.replace(destination(group.name, result.totalPages))
       } catch {
         if (!signal.aborted) group.failed = true
       }
@@ -140,51 +150,50 @@ async function loadMore(retry = false) {
 }
 
 watch(
-  filters,
-  (_, __, onCleanup) => {
+  () => route.fullPath,
+  (_, previous, onCleanup) => {
+    if (route.name !== 'explore') return
+    const q = route.query
+    const text = (value: unknown) => (typeof value === 'string' ? value : '')
+    keyword.value = text(q.keyword)
+    campus.value =
+      expanded.value?.label ??
+      campuses.find((c) => c.label === q.campus || c.name === q.campus)?.label ??
+      ''
+    category.value =
+      (Object.keys(categories).find((k) => k === q.category) as keyof typeof categories) || ''
+    startDate.value = text(q.startDate)
+    endDate.value = text(q.endDate)
+    filters.value = {
+      keyword: keyword.value || undefined,
+      campus: campus.value || undefined,
+      category: category.value || undefined,
+      startDate: startDate.value || undefined,
+      endDate: endDate.value || undefined,
+    }
     const requestController = new AbortController()
     controller = requestController
     onCleanup(() => requestController.abort())
-
-    const selected = grouped.value
-      ? campuses.filter(({ label }) => !filters.value.campus || label === filters.value.campus)
-      : [{ name: 'results', label: undefined }]
-    groups.value = selected.map(({ name, label }) => ({
-      name,
-      campus: label,
-      items: [],
-      page: 1,
-      hasMore: true,
-      failed: false,
-    }))
+    groups.value = campuses
+      .filter((c) => !campus.value || c.label === campus.value)
+      .map(({ name, label }) => ({
+        name,
+        campus: label,
+        items: [],
+        page: page.value,
+        total: 0,
+        totalPages: 0,
+        failed: false,
+      }))
     loading.value = false
-    if (!calendarOpen.value) void loadMore()
+    if (!calendarOpen.value) void loadPage()
+    if (previous && (expanded.value || previous.includes('view='))) {
+      void nextTick(() =>
+        document.getElementById('explore-activity-view')?.scrollIntoView({ block: 'start' }),
+      )
+    }
   },
   { immediate: true },
-)
-
-watchEffect(
-  (onCleanup) => {
-    const target = sentinel.value
-    if (
-      !target ||
-      calendarOpen.value ||
-      loading.value ||
-      !hasMore.value ||
-      typeof IntersectionObserver === 'undefined'
-    )
-      return
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) void loadMore()
-      },
-      { root: target.closest('main'), rootMargin: '0px 0px 280px' },
-    )
-    observer.observe(target)
-    onCleanup(() => observer.disconnect())
-  },
-  { flush: 'post' },
 )
 </script>
 
@@ -192,7 +201,8 @@ watchEffect(
   <div class="min-h-full bg-neutral-950">
     <section
       aria-labelledby="explore-title"
-      class="explore-hero prism-top prism-top--loop z-[1] grid min-h-[55svh] place-items-center py-8 pr-5 pl-[calc(var(--app-sidebar-width)+1.25rem)] text-center sm:pr-10 sm:pl-[calc(var(--app-sidebar-width)+2.5rem)]"
+      :class="expanded ? 'min-h-[32svh]' : 'min-h-[55svh]'"
+      class="explore-hero prism-top prism-top--loop z-[1] grid place-items-center py-8 pr-5 pl-[calc(var(--app-sidebar-width)+1.25rem)] text-center sm:pr-10 sm:pl-[calc(var(--app-sidebar-width)+2.5rem)]"
     >
       <div class="w-full max-w-6xl">
         <h1
@@ -315,23 +325,20 @@ watchEffect(
     <div
       class="-mt-2 pr-4 pl-[calc(var(--app-sidebar-width)+1rem)] sm:pr-6 sm:pl-[calc(var(--app-sidebar-width)+1.5rem)]"
     >
-      <div id="explore-activity-view">
+      <div id="explore-activity-view" class="scroll-mt-8">
         <Transition name="activity-view" mode="out-in">
           <ActivityCalendar v-if="calendarOpen" :filters="filters" :initial-date="calendarStart" />
           <div v-else>
-            <div v-if="!grouped" class="pt-1 pb-5 text-center">
-              <h2 class="text-4xl font-bold tracking-tight lg:text-5xl">下一场，去哪里？</h2>
-              <p class="mt-2 text-sm text-neutral-400 sm:text-base">
-                这些活动符合你的筛选，挑一场感兴趣的吧。
-              </p>
-            </div>
-
-            <div
-              class="grid gap-5 lg:gap-6"
-              :class="{ 'lg:grid-cols-3': grouped && groups.length > 1 }"
+            <RouterLink
+              v-if="expanded"
+              :to="destination()"
+              class="inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-sm text-white hover:bg-white/10"
             >
+              ← 返回校区概览
+            </RouterLink>
+            <div class="grid gap-5 lg:gap-6" :class="{ 'lg:grid-cols-3': groups.length > 1 }">
               <section v-for="group in groups" :key="group.name" class="min-w-0">
-                <h2 v-if="grouped" class="mb-3 text-center">
+                <h2 class="mb-3 text-center">
                   <span class="block text-4xl font-bold tracking-tight lg:text-5xl">{{
                     group.name
                   }}</span>
@@ -340,15 +347,16 @@ watchEffect(
                   }}</span>
                 </h2>
                 <p
-                  v-if="
-                    grouped && !loading && !group.items.length && !group.failed && groups.length > 1
-                  "
+                  v-if="!loading && !group.items.length && !group.failed && groups.length > 1"
                   class="py-4 text-center text-sm text-neutral-400"
                 >
                   暂无活动
                 </p>
 
-                <ul class="grid gap-4" :class="{ 'lg:grid-cols-3': groups.length === 1 }">
+                <ul
+                  class="grid gap-4"
+                  :class="{ 'md:grid-cols-2 lg:grid-cols-3': groups.length === 1 }"
+                >
                   <li v-for="activity in group.items" :key="activity.id">
                     <RouterLink
                       :to="{ name: 'activity-detail', params: { id: activity.id } }"
@@ -389,30 +397,47 @@ watchEffect(
                     </RouterLink>
                   </li>
                 </ul>
+                <RouterLink
+                  v-if="!expanded && group.total > previewSize"
+                  :to="destination(group.name)"
+                  class="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 py-3 text-sm font-medium text-white transition-colors hover:border-white/40 hover:bg-white/10"
+                  :aria-label="'探索更多' + group.campus + '活动'"
+                >
+                  探索更多 <span aria-hidden="true">→</span>
+                </RouterLink>
+                <nav
+                  v-if="expanded && group.totalPages > 1"
+                  aria-label="校区活动分页"
+                  class="mt-7 flex items-center justify-center gap-6 text-sm"
+                >
+                  <RouterLink
+                    v-if="group.page > 1"
+                    :to="destination(group.name, group.page - 1)"
+                    class="rounded-full border border-white/20 px-4 py-2 hover:bg-white/10"
+                    >上一页</RouterLink
+                  >
+                  <span class="text-neutral-300"
+                    >第 {{ group.page }} / {{ group.totalPages }} 页 · 共 {{ group.total }} 场</span
+                  >
+                  <RouterLink
+                    v-if="group.page < group.totalPages"
+                    :to="destination(group.name, group.page + 1)"
+                    class="rounded-full border border-white/20 px-4 py-2 hover:bg-white/10"
+                    >下一页</RouterLink
+                  >
+                </nav>
               </section>
             </div>
 
-            <div
-              ref="sentinel"
-              class="py-6 text-center text-sm text-neutral-400"
-              aria-live="polite"
-            >
+            <div class="py-6 text-center text-sm text-neutral-400" aria-live="polite">
               <p v-if="loading">正在加载活动…</p>
               <div v-else-if="hasFailed">
                 <p>有活动暂时无法加载。</p>
-                <button type="button" class="mt-2 text-white underline" @click="loadMore(true)">
+                <button type="button" class="mt-2 text-white underline" @click="loadPage(true)">
                   重试
                 </button>
               </div>
               <p v-else-if="!hasActivities">没有找到符合条件的活动。</p>
-              <button
-                v-else-if="hasMore"
-                type="button"
-                class="text-white underline"
-                @click="loadMore()"
-              >
-                加载更多
-              </button>
             </div>
           </div>
         </Transition>

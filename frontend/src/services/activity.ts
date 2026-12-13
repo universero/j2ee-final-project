@@ -182,7 +182,7 @@ export async function listActivities(
   { mockOnEmpty = false }: { mockOnEmpty?: boolean } = {},
 ): Promise<ActivityPage> {
   const pageSize = 12
-  const canUseMock = import.meta.env.DEV && page === 1
+  const canUseMock = import.meta.env.DEV && import.meta.env.VITE_SHOWCASE !== 'true' && page === 1
   try {
     const result = await request<ActivityPage>('/activities', {
       query: { ...filters, page, pageSize },

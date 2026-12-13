@@ -13,6 +13,7 @@ async function demoLogin() {
   await router.replace(safeReturnPath(route.query.redirect))
 }
 const developmentLogin = import.meta.env.DEV && accountBackend
+const showcase = import.meta.env.VITE_SHOWCASE === "true"
 const selectedAccount = ref(1)
 async function backendLogin() {
   try {
@@ -40,7 +41,12 @@ const password = ref('')
         class="w-full rounded-lg bg-neutral-800 p-3"
       >
         <option :value="1">张同学 · 学生账号</option>
-        <option :value="2">李老师 · 老师账号</option></select
+        <option :value="2">李老师 · 老师账号</option>
+        <template v-if="showcase">
+          <option :value="-1">陈同学 · 学生体验账号</option>
+          <option :value="-503">院级活动管理员</option>
+          <option :value="-515">社团活动管理员</option>
+        </template></select
       ><button
         class="w-full rounded-lg bg-purple-200 p-3 font-bold text-neutral-900"
         @click="backendLogin"

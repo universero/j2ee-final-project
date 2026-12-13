@@ -24,6 +24,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ActivityService {
+    @org.springframework.beans.factory.annotation.Value("${actiful.demo-empty-cover:false}")
+    private boolean allowEmptyCover;
+    @org.springframework.beans.factory.annotation.Value("${actiful.showcase:false}")
+    private boolean showcase;
     private static final ZoneId SHANGHAI = ZoneId.of("Asia/Shanghai");
     private static final String ACTIVITY_SELECT = """
         SELECT a.id,a.title_font,a.title,a.cover_url,a.category_id,c.name AS category_name,
@@ -213,6 +217,8 @@ public class ActivityService {
             item.put("startTime", format(local(rs.getTimestamp("start_time"))));
             item.put("participantCount", rs.getInt("participant_count"));
             item.put("publishStatus", rs.getString("publish_status"));
+            item.put("campus", rs.getString("campus"));
+            item.put("location", rs.getString("location"));
             return item;
         }, pageArgs.toArray());
         int totalPages = total == 0 ? 0 : (int) ((total + pageSize - 1) / pageSize);
@@ -317,7 +323,7 @@ public class ActivityService {
 
     public Map<String, Object> myActivities(HttpServletRequest request) {
         long userId = profiles.user(request);
-        String columns = "a.id,a.title_font,a.title,a.cover_url,a.start_time,a.publish_status";
+        String columns = "a.id,a.title_font,a.title,a.cover_url,a.start_time,a.publish_status,a.campus,a.location";
         RowMapper<Map<String, Object>> mapper = (rs, rowNum) -> {
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("id", String.valueOf(rs.getLong("id")));
@@ -327,11 +333,14 @@ public class ActivityService {
             item.put("coverUrl", Objects.toString(rs.getString("cover_url"), ""));
             item.put("startTime", format(local(rs.getTimestamp("start_time"))));
             item.put("publishStatus", rs.getString("publish_status"));
+            item.put("campus", rs.getString("campus"));
+            item.put("location", rs.getString("location"));
             return item;
         };
         List<Map<String, Object>> created = db.query(
             "SELECT " + columns + " FROM activities a WHERE a.created_by=? " +
-                "AND a.publish_status IN ('draft','published') ORDER BY a.updated_at DESC,a.id DESC",
+                (showcase ? "" : "AND a.publish_status IN ('draft','published') ") +
+                "ORDER BY a.updated_at DESC,a.id DESC",
             mapper, userId);
         List<Map<String, Object>> joined = db.query(
             "SELECT " + columns + " FROM activities a JOIN activity_registrations r ON a.id=r.activity_id " +
@@ -447,7 +456,7 @@ public class ActivityService {
         LocalDateTime startTime = parseTime(input.startTime(), "startTime");
         LocalDateTime endTime = parseTime(input.endTime(), "endTime");
         if ("published".equals(status)) {
-            if (title.isEmpty() || cover.isEmpty() || input.categoryId() == null || campus.isEmpty()
+            if (title.isEmpty() || (!allowEmptyCover && cover.isEmpty()) || input.categoryId() == null || campus.isEmpty()
                 || location.isEmpty() || organizer.isEmpty() || input.capacity() == null
                 || registrationStart == null || registrationEnd == null || startTime == null
                 || endTime == null) {

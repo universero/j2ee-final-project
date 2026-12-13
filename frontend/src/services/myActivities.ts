@@ -32,7 +32,7 @@ export interface ActivityListItem {
   title: string
   coverUrl: string
   startTime: string
-  publishStatus: 'draft' | 'published'
+  publishStatus: 'draft' | 'published' | 'offline' | 'cancelled'
   joined?: boolean
 }
 interface DemoDatabase {
