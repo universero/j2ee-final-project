@@ -33,11 +33,8 @@ export interface ActivityListItem {
   title: string
   coverUrl: string
   startTime: string
-<<<<<<< Updated upstream
-=======
   campus?: string
   location?: string
->>>>>>> Stashed changes
   publishStatus: 'draft' | 'published' | 'offline' | 'cancelled'
   joined?: boolean
 }

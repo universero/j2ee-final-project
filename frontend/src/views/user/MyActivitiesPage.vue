@@ -11,17 +11,6 @@ const joined = ref<ActivityListItem[]>([])
 const created = ref<ActivityListItem[]>([])
 const loading = ref(true)
 const error = ref('')
-<<<<<<< Updated upstream
-const filter = ref(route.query.tab === 'drafts' ? 'drafts' : 'published')
-const drafts = computed(() => created.value.filter((a) => a.publishStatus === 'draft'))
-const archived = computed(() =>
-  created.value.filter((a) => a.publishStatus === 'offline' || a.publishStatus === 'cancelled'),
-)
-const visible = computed(() =>
-  created.value.filter(
-    (a) => a.publishStatus === (filter.value === 'drafts' ? 'draft' : 'published'),
-  ),
-=======
 const sections = computed(() => [
   { key: 'joined', title: '我参加的', items: joined.value },
   { key: 'created', title: '我创建的', items: created.value },
@@ -32,7 +21,6 @@ const activeSection = computed(
     (route.query.tab === 'drafts' || route.query.tab === 'published'
       ? sections.value[1]
       : undefined),
->>>>>>> Stashed changes
 )
 const visibleSections = computed(() =>
   activeSection.value ? [activeSection.value] : sections.value,
@@ -144,71 +132,6 @@ onMounted(load)
               </div>
             </template>
           </div>
-<<<<<<< Updated upstream
-          <ArrowUpRight :size="19"
-        /></RouterLink>
-      </section>
-      <section>
-        <div class="section-heading">
-          <h2>
-            <FolderOpen :size="20" />我创建的<span>{{ created.length }}</span>
-          </h2>
-          <RouterLink to="/create" aria-label="创建一个新活动" class="icon-button"
-            ><Plus :size="20"
-          /></RouterLink>
-        </div>
-        <div class="filter-bar" role="group" aria-label="我创建的活动筛选">
-          <button
-            :class="{ selected: filter === 'published' }"
-            :aria-pressed="filter === 'published'"
-            @click="filter = 'published'"
-          >
-            已发布 <span>{{ created.length - drafts.length - archived.length }}</span></button
-          ><button
-            :class="{ selected: filter === 'drafts' }"
-            :aria-pressed="filter === 'drafts'"
-            @click="filter = 'drafts'"
-          >
-            <FilePenLine :size="14" />草稿箱 <span>{{ drafts.length }}</span>
-          </button>
-        </div>
-        <div v-if="!visible.length" class="empty-card">
-          <FolderOpen :size="28" />
-          <h3>{{ filter === 'drafts' ? '把灵感先放在这里' : '你的第一场活动，从这里开始' }}</h3>
-          <p>
-            {{
-              filter === 'drafts'
-                ? '没写完也没关系，保存草稿后随时继续。'
-                : '发起一场讲座、音乐会，或一次新的相遇。'
-            }}
-          </p>
-          <RouterLink to="/create" class="text-button">创建活动 <Plus :size="16" /></RouterLink>
-        </div>
-        <RouterLink v-for="item in visible" :key="item.id" :to="link(item)" class="activity-item"
-          ><img
-            :src="item.coverUrl || '/images/campus-club-fair.webp'"
-            alt=""
-            @error.once="imageError" />
-          <div>
-            <span class="item-state">{{
-              item.publishStatus === 'draft' ? '草稿 · 继续编辑' : '已发布'
-            }}</span>
-            <h3 :style="{ fontFamily: activityTitleFont(item.titleFont) }">{{ item.title }}</h3>
-          </div>
-          <ArrowUpRight :size="19"
-        /></RouterLink>
-        <details v-if="archived.length" class="mt-5">
-          <summary class="cursor-pointer">已下架与已取消（{{ archived.length }}）</summary>
-          <div v-for="item in archived" :key="item.id" class="activity-item">
-            <span class="item-state">{{ item.publishStatus === 'offline' ? '已下架' : '已取消' }}</span>
-            <h3>{{ item.title }}</h3>
-          </div>
-        </details>
-      </section>
-    </div>
-    <footer class="page-footer">MAKE A LITTLE ROOM FOR GOOD TIMES. <span>✱ ACTIFUL</span></footer>
-  </div>
-=======
           <ArrowUpRight v-if="activeSection" :size="20" class="row-arrow" aria-hidden="true" />
         </RouterLink>
         <p
@@ -223,7 +146,6 @@ onMounted(load)
       </div>
     </section>
   </main>
->>>>>>> Stashed changes
 </template>
 
 <style scoped>

@@ -13,11 +13,7 @@ async function demoLogin() {
   await router.replace(safeReturnPath(route.query.redirect))
 }
 const developmentLogin = import.meta.env.DEV && accountBackend
-<<<<<<< Updated upstream
-const showcase = import.meta.env.VITE_SHOWCASE === "true"
-=======
 const showcase = import.meta.env.VITE_SHOWCASE === 'true'
->>>>>>> Stashed changes
 const selectedAccount = ref(1)
 async function backendLogin() {
   try {
@@ -43,25 +39,15 @@ const password = ref('')
         aria-label="选择演示账号"
         class="w-full rounded-lg bg-neutral-800 p-3"
       >
-<<<<<<< Updated upstream
-        <option :value="1">张同学 · 学生账号</option>
-        <option :value="2">李老师 · 老师账号</option>
-=======
         <option :value="1">张同学 · 学生演示账号</option>
         <option :value="2">李老师 · 教师演示账号</option>
->>>>>>> Stashed changes
         <template v-if="showcase">
           <option :value="-1">陈同学 · 学生体验账号</option>
           <option :value="-503">院级活动管理员</option>
           <option :value="-515">社团活动管理员</option>
-<<<<<<< Updated upstream
-        </template></select
-      ><button
-=======
         </template>
       </select>
       <button
->>>>>>> Stashed changes
         class="w-full rounded-lg bg-purple-200 p-3 font-bold text-neutral-900"
         @click="backendLogin"
       >

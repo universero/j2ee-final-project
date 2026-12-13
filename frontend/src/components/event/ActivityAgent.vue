@@ -222,7 +222,6 @@ function edit(i: number) {
               >
                 <RotateCcw :size="16" aria-hidden="true" />
               </button>
-<<<<<<< Updated upstream
               <button type="button" aria-label="收起对话框" title="收起" @click="opened = false">
                 <ChevronDown :size="18" aria-hidden="true" />
               </button>
@@ -233,39 +232,6 @@ function edit(i: number) {
               <template v-for="(a, i) in answers" :key="i">
                 <button v-if="a" :aria-label="'修改偏好：' + a" @click="edit(i)">
                   {{ a }} <PencilLine :size="14" aria-hidden="true" />
-=======
-            </template>
-          </div>
-          <strong>{{ question?.title ?? '还想调整什么？也可以直接查看推荐。' }}</strong
-          ><small v-if="multi">可多选</small>
-          <div v-if="question" class="chips">
-            <button
-              v-for="o in visibleOptions"
-              :key="o"
-              :aria-pressed="choices.includes(o)"
-              @click="choose(o)"
-            >
-              {{ o }}
-            </button>
-          </div>
-          <div v-if="question" class="question-actions">
-            <button v-if="step === 2" type="button" @click="moreGoals = !moreGoals">
-              {{ moreGoals ? '收起收获' : '更多收获' }}
-            </button>
-            <button type="button" @click="skip">跳过这一题</button>
-          </div>
-          <form @submit.prevent="send(false)">
-            <div class="composer">
-              <template v-for="(tag, index) in tags" :key="tag">
-                <span v-if="index" aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  class="tag"
-                  :aria-label="'移除标签：' + tag"
-                  @click="removeTag(tag)"
-                >
-                  {{ tag }}
->>>>>>> Stashed changes
                 </button>
               </template>
             </div>
@@ -275,7 +241,7 @@ function edit(i: number) {
             </p>
             <div v-if="question" class="chips">
               <button
-                v-for="o in question.options"
+                v-for="o in visibleOptions"
                 :key="o"
                 type="button"
                 :aria-pressed="choices.includes(o)"
@@ -283,6 +249,12 @@ function edit(i: number) {
               >
                 {{ o }}
               </button>
+            </div>
+            <div v-if="question" class="question-actions">
+              <button v-if="step === 2" type="button" @click="moreGoals = !moreGoals">
+                {{ moreGoals ? '收起收获' : '更多收获' }}
+              </button>
+              <button type="button" @click="skip">跳过这一题</button>
             </div>
             <form @submit.prevent="send(false)">
               <div class="composer">
