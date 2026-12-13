@@ -207,9 +207,6 @@ async function removeAccount() {
       </div>
       <RouterLink to="/explore">发现新活动 <ArrowUpRight :size="18" /></RouterLink>
     </header>
-    <p v-if="!accountBackend && activityDemoMode" class="demo-note">
-      演示个人中心 · 资料仅保存在当前浏览器。
-    </p>
     <p v-if="loading" role="status">正在加载个人中心…</p>
     <div v-else-if="error" role="alert">{{ error }} <button @click="load">重试</button></div>
     <div v-else-if="profile" class="home-grid">
@@ -455,12 +452,6 @@ a {
   font-size: 12px;
   color: #b39aca;
   white-space: nowrap;
-}
-.demo-note {
-  font-size: 12px;
-  color: var(--muted);
-  margin: 12px 0 36px;
-  line-height: 1.8;
 }
 .home-grid {
   display: grid;
@@ -784,9 +775,6 @@ a:focus-visible {
   }
   .cards {
     gap: 12px;
-  }
-  .demo-note {
-    margin-bottom: 20px;
   }
 }
 </style>

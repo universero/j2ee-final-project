@@ -1,5 +1,6 @@
 import { hasDemoSession } from './session'
 import { request } from './request'
+import { accountBackend, accountRequest } from './account'
 import type { Activity } from './activity'
 import { activityCategories } from '@/constants/activityCategories'
 
@@ -32,12 +33,18 @@ export interface ActivityListItem {
   title: string
   coverUrl: string
   startTime: string
+<<<<<<< Updated upstream
+=======
+  campus?: string
+  location?: string
+>>>>>>> Stashed changes
   publishStatus: 'draft' | 'published' | 'offline' | 'cancelled'
   joined?: boolean
 }
 interface DemoDatabase {
   events: OwnedActivity[]
   joined: string[]
+  studentActivitiesSeeded?: boolean
 }
 const key = 'actiful.activities.demo.v1'
 export function emptyActivityForm(): ActivityForm {
@@ -80,6 +87,85 @@ function sampleActivity(): OwnedActivity {
     updatedAt: at(-1),
   }
 }
+const studentActivities = [
+  { id: 'demo', joined: true },
+  {
+    id: 'local-student-volunteer',
+    joined: true,
+    title: '校园志愿服务日',
+    campus: '主校区',
+    location: '青年志愿者服务中心',
+    image: 'campus-volunteers.webp',
+    category: 301,
+  },
+  {
+    id: 'local-student-club-fair',
+    joined: true,
+    title: '校园社团开放日',
+    campus: '东校区',
+    location: '学生活动广场',
+    image: 'campus-club-fair.webp',
+    category: 104,
+  },
+  {
+    id: 'local-student-music',
+    joined: false,
+    title: '草坪音乐分享会',
+    campus: '主校区',
+    location: '图书馆南侧草坪',
+    image: 'campus-music.webp',
+    category: 104,
+  },
+  {
+    id: 'local-student-cleanup',
+    joined: false,
+    title: '校园环保行动',
+    campus: '东校区',
+    location: '东门志愿服务站',
+    image: 'campus-volunteers-portrait.webp',
+    category: 301,
+  },
+  {
+    id: 'local-student-book-club',
+    joined: false,
+    title: '周末读书交流会',
+    campus: '主校区',
+    location: '图书馆二楼研讨室',
+    image: 'campus-club-fair-portrait.webp',
+    category: 101,
+  },
+] as const
+
+function seedStudentActivities(db: DemoDatabase) {
+  if (db.studentActivitiesSeeded) return
+  studentActivities.forEach((sample, index) => {
+    if (sample.id !== 'demo') {
+      const base = sampleActivity()
+      const start = Date.parse(base.startTime) + index * 86400000
+      db.events.push({
+        ...base,
+        id: sample.id,
+        title: sample.title,
+        campus: sample.campus,
+        location: sample.location,
+        coverUrl: '/images/' + sample.image,
+        categoryId: sample.category,
+        organizerName: sample.joined ? '校园活动中心' : '张同学',
+        description: '请提前 10 分钟到达活动地点签到。',
+        startTime: new Date(start).toISOString(),
+        endTime: new Date(start + 7200000).toISOString(),
+      })
+    }
+    if (sample.joined && !db.joined.includes(sample.id)) db.joined.push(sample.id)
+  })
+  db.studentActivitiesSeeded = true
+  writeDemo(db)
+}
+
+function isOtherOrganizer(id: string) {
+  return studentActivities.some((sample) => sample.id === id && sample.joined)
+}
+
 function readDemo(): DemoDatabase {
   const raw = window.localStorage.getItem(key)
   if (raw) {
@@ -93,7 +179,7 @@ function readDemo(): DemoDatabase {
     } catch {
       /* Report corrupt data; never overwrite it silently. */
     }
-    throw new Error('演示数据无法读取，请检查浏览器存储。')
+    throw new Error('活动数据无法读取，请检查浏览器存储。')
   }
   return { events: [sampleActivity()], joined: [] }
 }
@@ -113,13 +199,22 @@ export async function getMyActivities(): Promise<{
 }> {
   if (!activityDemoMode)
     return request('/me/activities', { session: true, allowBareResponse: true })
+  const isStudent =
+    import.meta.env.DEV && accountBackend && (await accountRequest<{ id: number }>('/me')).id === 1
   const db = readDemo()
+  if (isStudent) seedStudentActivities(db)
+  const visible = db.events.filter(
+    (event) =>
+      !db.studentActivitiesSeeded ||
+      isStudent ||
+      !studentActivities.some((sample) => sample.id === event.id),
+  )
   return {
-    joined: db.events
+    joined: visible
       .filter((e) => db.joined.includes(e.id) && e.publishStatus === 'published')
       .map(asList),
-    created: db.events
-      .filter((e) => e.id !== 'demo')
+    created: visible
+      .filter((e) => !isOtherOrganizer(e.id))
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       .map(asList),
   }
@@ -170,7 +265,7 @@ export function getLocalDetail(id: string): Activity {
   const now = Date.now()
   const reason = !hasDemoSession()
     ? 'LOGIN_REQUIRED'
-    : e.id !== 'demo'
+    : !isOtherOrganizer(e.id)
       ? 'ACTIVITY_CREATOR'
       : joined
         ? 'ALREADY_REGISTERED'
@@ -189,7 +284,7 @@ export function getLocalDetail(id: string): Activity {
       '',
     department: '',
     organizer: { name: e.organizerName },
-    createdBy: e.id === 'demo' ? 2 : 1,
+    createdBy: isOtherOrganizer(e.id) ? 2 : 1,
     createdAt: e.updatedAt,
     participantCount: (e.id === 'demo' ? 86 : 0) + (joined ? 1 : 0),
     joined,

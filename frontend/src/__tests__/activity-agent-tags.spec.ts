@@ -11,16 +11,16 @@ it('sends selected options alone and combines a later selection with custom text
   const send = view.get('button[aria-label="发送"]')
   expect(send.attributes('disabled')).toBeDefined()
   await view.get('.chips button').trigger('click')
-  expect(view.get('.composer .tag').text()).toBe('交流体验')
+  expect(view.get('.composer .tag').text()).toBe('想学点课堂以外的东西')
   expect(send.attributes('disabled')).toBeUndefined()
   await view.get('form').trigger('submit')
-  expect(view.get('strong').text()).toContain('哪段时间')
+  expect(view.get('strong').text()).toContain('更想试试哪些')
   await view.get('button[aria-pressed="false"]').trigger('click')
-  await view.get('input').setValue('下午两点以后')
+  await view.get('input').setValue('想听人工智能行业分享')
   await view.get('input').trigger('blur')
-  expect(view.findAll('.composer .tag').map((tag) => tag.text())).toEqual(['今天', '下午两点以后'])
+  expect(view.findAll('.composer .tag').map((tag) => tag.text())).toEqual(['听听行业前辈的经验', '想听人工智能行业分享'])
   vi.mocked(accountRequest).mockResolvedValue({
-    answers: ['交流体验', '今天下午两点以后', '', ''],
+    answers: ['想学点课堂以外的东西', '听听行业前辈的经验', '', '', ''],
     items: [],
   })
   await view.get('form').trigger('submit')
@@ -29,8 +29,8 @@ it('sends selected options alone and combines a later selection with custom text
     '/activity-agent',
     'POST',
     expect.objectContaining({
-      answers: ['交流体验', '今天', '', ''],
-      input: '下午两点以后',
+      answers: ['想学点课堂以外的东西', '听听行业前辈的经验', '', '', ''],
+      input: '想听人工智能行业分享',
     }),
   )
 })

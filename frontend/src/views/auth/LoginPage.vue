@@ -13,7 +13,11 @@ async function demoLogin() {
   await router.replace(safeReturnPath(route.query.redirect))
 }
 const developmentLogin = import.meta.env.DEV && accountBackend
+<<<<<<< Updated upstream
 const showcase = import.meta.env.VITE_SHOWCASE === "true"
+=======
+const showcase = import.meta.env.VITE_SHOWCASE === 'true'
+>>>>>>> Stashed changes
 const selectedAccount = ref(1)
 async function backendLogin() {
   try {
@@ -34,20 +38,30 @@ const password = ref('')
     <p class="mt-2 text-sm text-neutral-400">Log in to continue</p>
 
     <div v-if="developmentLogin" class="mt-6 space-y-4">
-      <p class="text-sm text-neutral-400">本地开发登录（仅 dev 后端启用）</p>
       <select
         v-model="selectedAccount"
-        aria-label="选择开发账号"
+        aria-label="选择演示账号"
         class="w-full rounded-lg bg-neutral-800 p-3"
       >
+<<<<<<< Updated upstream
         <option :value="1">张同学 · 学生账号</option>
         <option :value="2">李老师 · 老师账号</option>
+=======
+        <option :value="1">张同学 · 学生演示账号</option>
+        <option :value="2">李老师 · 教师演示账号</option>
+>>>>>>> Stashed changes
         <template v-if="showcase">
           <option :value="-1">陈同学 · 学生体验账号</option>
           <option :value="-503">院级活动管理员</option>
           <option :value="-515">社团活动管理员</option>
+<<<<<<< Updated upstream
         </template></select
       ><button
+=======
+        </template>
+      </select>
+      <button
+>>>>>>> Stashed changes
         class="w-full rounded-lg bg-purple-200 p-3 font-bold text-neutral-900"
         @click="backendLogin"
       >
@@ -55,9 +69,6 @@ const password = ref('')
       </button>
     </div>
     <div v-else-if="activityDemoMode" class="mt-6 rounded-xl border border-purple-200/30 p-5">
-      <p class="text-sm leading-7 text-neutral-300">
-        本地演示登录：不验证身份，也不会发送邮箱或密码。
-      </p>
       <button
         type="button"
         class="mt-4 w-full rounded-lg bg-purple-200 p-3 font-bold text-neutral-900"

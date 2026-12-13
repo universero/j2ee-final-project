@@ -228,9 +228,6 @@ onBeforeRouteLeave(() => {
         </button>
       </div>
     </header>
-    <p v-if="activityDemoMode" class="editor-banner">
-      演示模式 · 草稿和发布结果仅保存在当前浏览器，支持刷新后继续编辑。
-    </p>
     <p v-if="error" role="alert" class="error-banner">
       {{ error
       }}<a v-if="error.includes('登录')" href="/login" target="_blank" rel="noopener">去登录 ↗</a>
@@ -488,14 +485,6 @@ onBeforeRouteLeave(() => {
 button:disabled {
   opacity: 0.45;
   cursor: wait;
-}
-.editor-banner {
-  margin-top: 20px;
-  padding: 12px 16px;
-  border: 1px solid #cab4ed30;
-  border-radius: 8px;
-  color: #c3b2d7;
-  font-size: 12px;
 }
 .error-banner {
   color: #ffb4ad;
@@ -809,9 +798,6 @@ a:focus-visible {
   .draft-button svg {
     display: none;
   }
-  .editor-banner {
-    font-size: 10px;
-  }
   .date-grid {
     grid-template-columns: 1fr 1fr;
   }
@@ -836,11 +822,6 @@ a:focus-visible {
 }
 .back-link {
   color: var(--foreground);
-}
-.editor-banner {
-  color: var(--accent-text);
-  border-color: var(--border);
-  background: var(--surface-soft);
 }
 .editor-eyebrow {
   color: var(--muted);

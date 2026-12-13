@@ -55,6 +55,24 @@ public class ProfileController {
   if(count!=1) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"账号不可用");
   return ok(profile(id));
  }
+<<<<<<< Updated upstream
+=======
+ @GetMapping("/me/activities") Map<String,Object> activities(HttpServletRequest r) {
+  long id=user(r);
+  String columns="a.id,a.title,a.title_font,a.cover_url,a.start_time,a.campus,a.location,a.publish_status";
+  org.springframework.jdbc.core.RowMapper<Map<String,Object>> mapper=(rs,n)-> {
+   var item=new LinkedHashMap<String,Object>();item.put("id",rs.getString("id"));item.put("title",Objects.toString(rs.getString("title"),"未命名活动"));
+   item.put("titleFont",rs.getString("title_font"));item.put("coverUrl",rs.getString("cover_url"));
+   var time=rs.getTimestamp("start_time");item.put("startTime",time==null?"":time.toInstant().toString());
+   item.put("campus",rs.getString("campus"));
+   item.put("location",rs.getString("location"));
+   item.put("publishStatus",rs.getString("publish_status"));return item;
+  };
+  var created=db.query("SELECT "+columns+" FROM activities a WHERE a.created_by=? ORDER BY a.updated_at DESC",mapper,id);
+  var joined=db.query("SELECT "+columns+" FROM activities a JOIN activity_registrations r ON a.id=r.activity_id WHERE r.user_id=? AND r.registration_status='CONFIRMED' AND a.publish_status='published' ORDER BY r.registered_at DESC",mapper,id);
+  return ok(Map.of("created",created,"joined",joined));
+ }
+>>>>>>> Stashed changes
  @PostMapping("/auth/logout") Map<String,Object> logout(HttpServletRequest r,HttpServletResponse response) {
   var session=r.getSession(false);if(session!=null)session.invalidate();
   clearCookie(response);return ok(null);

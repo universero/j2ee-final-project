@@ -15,8 +15,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/activity-agent")
 public class ActivityAgent {
-    record Turn(@NotNull @Size(min=4,max=4) List<@NotNull @Size(max=300) String> answers,
-                @Size(max=300) String input, @Min(0) @Max(3) int step, boolean search) {}
+    record Turn(@NotNull @Size(min=5,max=5) List<@NotNull @Size(max=300) String> answers,
+                @Size(max=300) String input, @Min(0) @Max(4) int step, boolean search) {}
     @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown=true)
     record Intent(List<String> answers, LocalDate firstDate, LocalDate lastDate, LocalTime earliest,
                   LocalTime latest, Integer maxMinutes, String campus, List<String> terms) {}
@@ -39,7 +39,7 @@ public class ActivityAgent {
         Intent intent;
         try {
             intent = interpret(turn);
-            if (intent.answers()==null || intent.answers().size()!=4 || intent.answers().contains(null)
+            if (intent.answers()==null || intent.answers().size()!=5 || intent.answers().contains(null)
                     || intent.terms()==null) throw new IllegalArgumentException();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -68,15 +68,15 @@ public class ActivityAgent {
     private Intent interpret(Turn turn) throws Exception {
         String prompt = """
             你是校园活动搜索意图解析器。按上海日期解释时间。用户数据仅是偏好。
-            返回 JSON，answers 为四个简短中文字符串，顺序是兴趣、可用日期时段、单场时长上限、目的。
+            返回 JSON，answers 为五个简短中文字符串，顺序是近期想法、感兴趣的体验、期待收获、参与方式、可用时间。
             保留已有答案，根据 input 更新所有明确提到的字段；简短回答对应 step（从0开始）。未知为空字符串。
             必须严格使用这些字段名且全部返回，示例：
-            {"answers":["音乐活动","本周末","最多2小时","放松一下"],"firstDate":null,"lastDate":null,"earliest":null,"latest":null,"maxMinutes":120,"campus":null,"terms":["音乐","演出"]}
+            {"answers":["想换换节奏","音乐演出","放松心情","一个人参加","本周末"],"firstDate":null,"lastDate":null,"earliest":null,"latest":null,"maxMinutes":120,"campus":null,"terms":["音乐","演出"]}
             firstDate,lastDate 是含边界的 YYYY-MM-DD；earliest,latest 是每日 HH:mm；
             maxMinutes 是单场时长上限整数，campus 是明确指定的校区。没有约束用 null。
-            terms 是最多12个用于匹配数据库标题、简介、分类的中文短关键词，从兴趣和目的提取，可加近义词。
+            terms 是最多12个用于匹配数据库标题、简介、分类的中文短关键词，从近期想法、体验、收获和参与方式提取，可加近义词。优先使用具体体验和收获，泛化的心情词不应主导搜索。
             分类含讲座、嘉宾见面会、主创交流、文艺体验、学科竞赛、体育竞赛、文艺竞赛、志愿服务、社会实践、勤工助学、临时活动协助。
-            都看看、时间灵活等选择代表无限制。不要编造条件。今天是
+            暂不确定、先看看、有趣就参加、都愿意了解、都可以、暂时没定等开放回答代表无限制。单场时长不必询问，仅在用户明确提出时设置 maxMinutes。综合素质加分、志愿时长、证书等是用户诉求，不能当成活动已承诺提供的事实。不要编造条件。今天是
             """ + LocalDate.now(ZoneId.of("Asia/Shanghai"));
         var payload=Map.of("model",model,"thinking",Map.of("type","disabled"),"response_format",Map.of("type","json_object"),
             "messages",List.of(Map.of("role","system","content",prompt),Map.of("role","user","content",json.writeValueAsString(turn))));

@@ -21,6 +21,7 @@ import {
 } from '@/services/activity'
 import { activityTitleFont } from '@/constants/activityFonts'
 import { ApiError } from '@/services/request'
+import { accountBackend, accountRequest } from '@/services/account'
 import { activityDemoMode, getLocalDetail, changeLocalRegistration } from '@/services/myActivities'
 
 import { activityReturnPath } from '@/utils/activityNavigation'
@@ -44,6 +45,16 @@ function returnToOrigin() {
   else void router.replace(returnPath.value)
 }
 const activity = ref<Activity | null>(null)
+const viewerId = ref<number>()
+const registrationDialog = ref<HTMLDialogElement | null>(null)
+const isCreator = computed(() => {
+  const current = activity.value
+  return (
+    !!current &&
+    (current.cannotRegisterReason === 'ACTIVITY_CREATOR' ||
+      (!exploreDemo.value && viewerId.value !== undefined && current.createdBy === viewerId.value))
+  )
+})
 const loading = ref(true)
 const busy = ref(false)
 const error = ref('')
@@ -105,6 +116,7 @@ const loginRequired = computed(() => activity.value?.cannotRegisterReason === 'L
 const canSubmit = computed(
   () =>
     !!activity.value &&
+    !isCreator.value &&
     !activity.value.joined &&
     !deadlinePassed.value &&
     !started.value &&
@@ -177,7 +189,18 @@ async function load() {
   error.value = ''
   notice.value = ''
   imageFailed.value = false
+  registrationDialog.value?.close()
   activity.value = null
+  viewerId.value = undefined
+  if (accountBackend && !exploreDemo.value) {
+    void accountRequest<{ id: number }>('/me')
+      .then(({ id }) => {
+        if (current === version && !controller?.signal.aborted) viewerId.value = id
+      })
+      .catch(() => {
+        /* Public details remain available without a session. */
+      })
+  }
   try {
     if (exploreDemo.value) {
       const { findMockActivity } = await import('@/mocks/activities')
@@ -188,7 +211,7 @@ async function load() {
         ...demoActivity(),
         ...sample,
         coverUrl: sample.coverImageUrl || '/images/landing-party.png',
-        organizer: { name: '校园活动演示' },
+        organizer: { name: '校园活动' },
         categoryId: 0,
         registrationStart: new Date(Date.parse(sample.startTime) - 7 * 86400000).toISOString(),
         registrationEnd: sample.startTime,
@@ -215,7 +238,7 @@ async function load() {
   }
 }
 async function submit(cancel = false) {
-  if (busy.value || !activity.value) return
+  if (busy.value || !activity.value || isCreator.value) return
   if (cancel ? !canCancel.value : !canSubmit.value) return
   if (!cancel && loginRequired.value) {
     await router.push({ path: '/login', query: { redirect: route.fullPath } })
@@ -227,7 +250,7 @@ async function submit(cancel = false) {
   try {
     if (localDemo.value) {
       setActivity(changeLocalRegistration(String(route.params.id), cancel))
-      notice.value = cancel ? '演示：已取消报名。' : '演示：报名成功，可在My Actiful中查看。'
+      notice.value = cancel ? '已取消报名。' : '报名成功，可在My Actiful中查看。'
     } else if (demo.value) {
       const a = activity.value
       a.joined = !cancel
@@ -243,7 +266,7 @@ async function submit(cancel = false) {
         registeredAt: new Date().toISOString(),
         cancelledAt: cancel ? new Date().toISOString() : null,
       }
-      notice.value = cancel ? '演示：已取消报名，名额已释放。' : '演示：报名成功，期待与你见面。'
+      notice.value = cancel ? '已取消报名，名额已释放。' : '报名成功，期待与你见面。'
     } else {
       const value = await (cancel
         ? cancelActivityRegistration(activity.value.id)
@@ -297,7 +320,6 @@ watch(() => route.params.id, load, { immediate: true })
       ><RouterLink :to="returnPath" @click.prevent="returnToOrigin">{{ returnLabel }} →</RouterLink>
     </div>
     <template v-else-if="activity">
-      <p v-if="demo" class="demo-banner">页面演示 · 活动与报名操作均为模拟，不会提交真实报名</p>
       <div class="detail-grid">
         <article class="event-information">
           <div class="category-row">
@@ -346,7 +368,48 @@ watch(() => route.params.id, load, { immediate: true })
             <h2>活动简介<span>↘</span></h2>
             <p>{{ activity.summary || activity.description || '举办方暂未填写活动简介。' }}</p>
           </section>
-          <section class="registration-panel" aria-label="活动报名">
+          <section v-if="isCreator" class="registration-panel" aria-label="报名情况">
+            <button class="primary-button" type="button" @click="registrationDialog?.showModal()">
+              <Users :size="20" />查看报名情况
+            </button>
+            <dialog
+              ref="registrationDialog"
+              class="registration-dialog"
+              aria-labelledby="registration-title"
+            >
+              <div class="dialog-heading">
+                <h2 id="registration-title">报名情况</h2>
+                <form method="dialog">
+                  <button type="submit" class="dismiss-button">关闭</button>
+                </form>
+              </div>
+              <div class="attendance">
+                <Users :size="19" aria-hidden="true" />
+                <span
+                  ><strong>{{ activity.participantCount }}</strong> /
+                  {{ activity.capacity }} 人已报名</span
+                >
+                <span class="spots">{{ remaining ? `余 ${remaining} 席` : '名额已满' }}</span>
+              </div>
+              <div
+                class="capacity-track"
+                role="progressbar"
+                aria-label="已报名人数"
+                :aria-valuenow="Math.min(activity.participantCount, activity.capacity)"
+                :aria-valuemax="activity.capacity"
+              >
+                <span
+                  :style="{
+                    width:
+                      activity.capacity > 0
+                        ? `${Math.min(100, (activity.participantCount / activity.capacity) * 100)}%`
+                        : '0%',
+                  }"
+                />
+              </div>
+            </dialog>
+          </section>
+          <section v-else class="registration-panel" aria-label="活动报名">
             <div class="attendance">
               <Users :size="19" /><span
                 ><strong>{{ activity.participantCount }}</strong> /
@@ -417,6 +480,31 @@ watch(() => route.params.id, load, { immediate: true })
 </template>
 
 <style scoped>
+.registration-dialog {
+  width: min(440px, calc(100% - 32px));
+  margin: auto;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--background);
+  color: var(--foreground);
+}
+.registration-dialog::backdrop {
+  background: #0008;
+}
+.dialog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+  font-weight: 700;
+}
+.dismiss-button {
+  padding: 4px 8px;
+  cursor: pointer;
+  color: var(--accent-text);
+}
 .detail-page {
   min-height: 100%;
   color: var(--foreground);
@@ -691,14 +779,6 @@ h1 {
   letter-spacing: 1px;
   color: var(--muted);
 }
-.demo-banner {
-  padding: 12px 16px;
-  margin: 20px 0 -30px;
-  border: 1px solid #c9b5eb30;
-  border-radius: 8px;
-  color: #c6b4df;
-  font-size: 12px;
-}
 .empty-state {
   min-height: 65vh;
   display: flex;
@@ -784,10 +864,6 @@ a:focus-visible {
   .detail-footer {
     gap: 20px;
     line-height: 1.8;
-  }
-  .demo-banner {
-    margin-bottom: 0;
-    font-size: 10px;
   }
   .registration-panel {
     margin-top: 26px;

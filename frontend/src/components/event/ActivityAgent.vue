@@ -10,7 +10,7 @@ function closeOutside(event: PointerEvent) {
 onMounted(() => document.addEventListener('pointerdown', closeOutside))
 onBeforeUnmount(() => document.removeEventListener('pointerdown', closeOutside))
 function reset() {
-  answers.value = ['', '', '', '']
+  answers.value = Array<string>(5).fill('')
   choices.value = []
   custom.value = []
   input.value = ''
@@ -20,25 +20,69 @@ function reset() {
 }
 const questions = [
   {
-    title: '这次想看看哪类校园活动？',
-    options: ['交流体验', '竞赛', '实践服务', '校内兼职', '都看看'],
-  },
-  { title: '你哪段时间方便参加？', options: ['今天', '明天', '本周末', '未来七天', '时间灵活'] },
-  {
-    title: '一场活动最多想花多久？',
-    options: ['最多30分钟', '最多1小时', '最多2小时', '空档内都可以'],
-  },
-  {
-    title: '这次参加活动，希望有什么收获？',
+    title: '最近有什么想做、但还没找到机会开始的事吗？',
     options: [
-      '学点知识',
-      '认识新朋友',
-      '放松一下',
-      '积累实践经历',
-      '挑战自己',
-      '赚点零花钱',
-      '没想好',
+      '想学点课堂以外的东西',
+      '想找机会展示一下自己',
+      '想认识一些志同道合的人',
+      '想给学习生活换换节奏',
+      '想做点对别人有帮助的事',
+      '还没想法，想随便逛逛',
     ],
+  },
+  {
+    title: '如果有机会参加一次，你会更想试试哪些？',
+    options: [
+      '听听行业前辈的经验',
+      '动手做一个作品或项目',
+      '和队友一起解决一道难题',
+      '看演出或体验艺术创作',
+      '运动一下、参加场比赛',
+      '走出校园做实践',
+      '参与志愿服务',
+      '帮忙组织一场活动',
+      '都愿意了解',
+    ],
+  },
+  {
+    title: '参加之后，你最希望自己多一份什么收获？',
+    options: [
+      '提升个人专业技能',
+      '增加竞赛经历',
+      '获得综合素质加分',
+      '认识志同道合的人',
+      '放松心情、调节状态',
+      '先看看，有趣就参加',
+      '拓展跨专业知识',
+      '了解行业与职业方向',
+      '获得动手实践机会',
+      '找到竞赛队友',
+      '完成一个作品或项目',
+      '争取奖项或成果',
+      '积累志愿服务时长',
+      '获得实践证明或证书',
+      '提升组织与沟通能力',
+      '和朋友创造共同经历',
+      '尝试以前没做过的事',
+      '获得兼职收入',
+      '积累工作经验',
+    ],
+  },
+  {
+    title: '什么样的参与方式，会让你更愿意迈出第一步？',
+    options: [
+      '一个人也能轻松参加',
+      '能和朋友一起去',
+      '有机会认识队友',
+      '新手友好，有人带着做',
+      '有一定挑战，能发挥已有能力',
+      '先听听看看也很好',
+      '都可以',
+    ],
+  },
+  {
+    title: '接下来哪段时间，你比较愿意留给自己参加活动？',
+    options: ['今天或明天', '这周工作日', '这个周末', '未来两周', '暂时没定，先收藏感兴趣的'],
   },
 ]
 interface Hit {
@@ -53,7 +97,7 @@ interface Hit {
 const opened = ref(false),
   busy = ref(false),
   searched = ref(false)
-const answers = ref(['', '', '', '']),
+const answers = ref(Array<string>(5).fill('')),
   input = ref(''),
   error = ref(''),
   choices = ref<string[]>([])
@@ -72,10 +116,22 @@ function removeTag(tag: string) {
 const step = computed(() => answers.value.findIndex((a) => !a))
 const question = computed(() => questions[step.value])
 const items = ref<Hit[]>([])
-const multi = computed(() => step.value === 0 || step.value === 3)
+const multi = computed(() => step.value >= 0 && step.value < 4)
+const moreGoals = ref(false)
+const visibleOptions = computed(() =>
+  step.value === 2 && !moreGoals.value
+    ? question.value?.options.slice(0, 6)
+    : question.value?.options,
+)
+function skip() {
+  if (step.value >= 0) answers.value[step.value] = '暂不确定'
+  choices.value = []
+  custom.value = []
+  input.value = ''
+}
 function choose(option: string) {
   if (multi.value) {
-    const any = step.value === 0 ? '都看看' : '没想好'
+    const any = ['还没想法，想随便逛逛', '都愿意了解', '先看看，有趣就参加', '都可以'][step.value]
     if (option === any) choices.value = choices.value.includes(any) ? [] : [any]
     else
       choices.value = choices.value.includes(option)
@@ -166,6 +222,7 @@ function edit(i: number) {
               >
                 <RotateCcw :size="16" aria-hidden="true" />
               </button>
+<<<<<<< Updated upstream
               <button type="button" aria-label="收起对话框" title="收起" @click="opened = false">
                 <ChevronDown :size="18" aria-hidden="true" />
               </button>
@@ -176,6 +233,39 @@ function edit(i: number) {
               <template v-for="(a, i) in answers" :key="i">
                 <button v-if="a" :aria-label="'修改偏好：' + a" @click="edit(i)">
                   {{ a }} <PencilLine :size="14" aria-hidden="true" />
+=======
+            </template>
+          </div>
+          <strong>{{ question?.title ?? '还想调整什么？也可以直接查看推荐。' }}</strong
+          ><small v-if="multi">可多选</small>
+          <div v-if="question" class="chips">
+            <button
+              v-for="o in visibleOptions"
+              :key="o"
+              :aria-pressed="choices.includes(o)"
+              @click="choose(o)"
+            >
+              {{ o }}
+            </button>
+          </div>
+          <div v-if="question" class="question-actions">
+            <button v-if="step === 2" type="button" @click="moreGoals = !moreGoals">
+              {{ moreGoals ? '收起收获' : '更多收获' }}
+            </button>
+            <button type="button" @click="skip">跳过这一题</button>
+          </div>
+          <form @submit.prevent="send(false)">
+            <div class="composer">
+              <template v-for="(tag, index) in tags" :key="tag">
+                <span v-if="index" aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  class="tag"
+                  :aria-label="'移除标签：' + tag"
+                  @click="removeTag(tag)"
+                >
+                  {{ tag }}
+>>>>>>> Stashed changes
                 </button>
               </template>
             </div>

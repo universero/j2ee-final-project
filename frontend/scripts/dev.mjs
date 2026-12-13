@@ -33,13 +33,20 @@ async function healthy() {
   try {
     const response = await fetch(`http://127.0.0.1:${port}/api/health`, {signal: AbortSignal.timeout(2000)})
     const body = await response.json()
+<<<<<<< Updated upstream
     // 后端接口统一为 {code, data} 结构；兼容早期的扁平响应。
     const health = body?.data ?? body
+=======
+>>>>>>> Stashed changes
     if (showcase) {
       const ready = await fetch('http://127.0.0.1:8081/api/activities?pageSize=1')
       if (!ready.ok || (await ready.json()).data.total < 150) return false
     }
+<<<<<<< Updated upstream
     return response.ok && health?.service === "actiful-backend" && health?.status === "UP"
+=======
+    return response.ok && body.service === 'actiful-backend' && body.status === 'UP'
+>>>>>>> Stashed changes
   } catch { return false }
 }
 async function occupied() {

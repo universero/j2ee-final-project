@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, computed } from 'vue'
-import { Plus, ArrowUpRight, Ticket, FolderOpen, FilePenLine, LoaderCircle } from 'lucide-vue-next'
-import { activityDemoMode, getMyActivities, type ActivityListItem } from '@/services/myActivities'
+import { Plus, ArrowLeft, ArrowUpRight } from 'lucide-vue-next'
+import { getMyActivities, type ActivityListItem } from '@/services/myActivities'
 import { activityTitleFont } from '@/constants/activityFonts'
 import { ApiError } from '@/services/request'
 import { useRouter, useRoute } from 'vue-router'
@@ -11,6 +11,7 @@ const joined = ref<ActivityListItem[]>([])
 const created = ref<ActivityListItem[]>([])
 const loading = ref(true)
 const error = ref('')
+<<<<<<< Updated upstream
 const filter = ref(route.query.tab === 'drafts' ? 'drafts' : 'published')
 const drafts = computed(() => created.value.filter((a) => a.publishStatus === 'draft'))
 const archived = computed(() =>
@@ -20,7 +21,34 @@ const visible = computed(() =>
   created.value.filter(
     (a) => a.publishStatus === (filter.value === 'drafts' ? 'draft' : 'published'),
   ),
+=======
+const sections = computed(() => [
+  { key: 'joined', title: '我参加的', items: joined.value },
+  { key: 'created', title: '我创建的', items: created.value },
+])
+const activeSection = computed(
+  () =>
+    sections.value.find((section) => section.key === route.query.section) ??
+    (route.query.tab === 'drafts' || route.query.tab === 'published'
+      ? sections.value[1]
+      : undefined),
+>>>>>>> Stashed changes
 )
+const visibleSections = computed(() =>
+  activeSection.value ? [activeSection.value] : sections.value,
+)
+const draftsOnly = computed(
+  () => activeSection.value?.key === 'created' && route.query.tab === 'drafts',
+)
+const formatter = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai',
+  dateStyle: 'medium',
+  timeStyle: 'short',
+})
+function eventTime(value: string) {
+  const time = new Date(value)
+  return Number.isNaN(time.getTime()) ? '举办时间待定' : formatter.format(time)
+}
 async function load() {
   loading.value = true
   error.value = ''
@@ -47,62 +75,76 @@ function imageError(event: Event) {
 onMounted(load)
 </script>
 <template>
-  <div class="my-page">
+  <main class="my-page">
     <header class="page-header">
-      <div>
-        <span class="eyebrow">YOUR NEXT GOOD TIME</span>
-        <h1>My Actiful<span>✱</span></h1>
-        <p>想去的活动，和你发起的热闹，都在这里。</p>
-      </div>
+      <h1>My Actiful</h1>
       <RouterLink to="/create" class="primary-button"><Plus :size="18" />创建活动</RouterLink>
     </header>
-    <p v-if="activityDemoMode" class="mode-banner">
-      演示模式 · 活动与报名保存在当前浏览器，不会发布到真实服务器。
+    <RouterLink v-if="activeSection" to="/me/activities" class="heading-link back-link">
+      <ArrowLeft :size="16" />返回总览
+    </RouterLink>
+    <p v-if="route.query.saved" class="feedback" role="status">
+      {{ route.query.saved === 'published' ? '活动已发布。' : '草稿已保存。' }}
     </p>
-    <p v-if="route.query.saved" class="success-message" role="status">
-      {{
-        route.query.saved === 'published'
-          ? '活动已发布，可以查看活动详情了。'
-          : '草稿已保存，可在草稿箱继续编辑。'
-      }}
-    </p>
-    <div v-if="loading" class="loading" role="status">
-      <LoaderCircle class="spin" />正在加载你的活动…
+    <p v-if="loading" class="feedback" role="status">正在加载活动…</p>
+    <div v-else-if="error" class="feedback" role="alert">
+      {{ error }} <button type="button" @click="load">重新加载</button>
     </div>
-    <div v-else-if="error" class="empty-card" role="alert">
-      <p>{{ error }}</p>
-      <button class="text-button" @click="load">重新加载 →</button>
-    </div>
-    <div v-else class="activity-columns">
-      <section>
-        <div class="section-heading">
-          <h2>
-            <Ticket :size="20" />我报名的<span>{{ joined.length }}</span>
-          </h2>
-        </div>
-        <div v-if="!joined.length" class="empty-card">
-          <Ticket :size="28" />
-          <h3>下一场活动，还在等你</h3>
-          <p>报名成功的活动会出现在这里。</p>
-          <RouterLink
-            :to="
-              activityDemoMode && created.some((a) => a.publishStatus === 'published')
-                ? link(created.find((a) => a.publishStatus === 'published')!)
-                : '/explore'
-            "
-            class="text-button"
-            >去看看活动 <ArrowUpRight :size="16"
-          /></RouterLink>
-        </div>
-        <RouterLink v-for="item in joined" :key="item.id" :to="link(item)" class="activity-item"
-          ><img
+    <section
+      v-for="section in !loading && !error ? visibleSections : []"
+      :key="section.key"
+      class="activity-section"
+    >
+      <h2>
+        <RouterLink
+          v-if="!activeSection"
+          :to="{ query: { section: section.key } }"
+          class="heading-link"
+        >
+          {{ section.title }}<ArrowUpRight :size="18" />
+        </RouterLink>
+        <template v-else>{{ section.title }}</template>
+      </h2>
+      <nav v-if="activeSection?.key === 'created'" class="filters" aria-label="筛选创建的活动">
+        <RouterLink
+          :to="{ query: { section: 'created' } }"
+          :aria-current="!draftsOnly ? 'page' : undefined"
+          >全部</RouterLink
+        >
+        <RouterLink
+          :to="{ query: { section: 'created', tab: 'drafts' } }"
+          :aria-current="draftsOnly ? 'page' : undefined"
+          >草稿箱</RouterLink
+        >
+      </nav>
+      <div :class="activeSection ? 'activity-list' : 'activity-strip'">
+        <RouterLink
+          v-for="item in draftsOnly
+            ? section.items.filter((activity) => activity.publishStatus === 'draft')
+            : section.items"
+          :key="item.id"
+          :to="link(item)"
+          class="activity-card"
+        >
+          <img
             :src="item.coverUrl || '/images/campus-club-fair.webp'"
             alt=""
-            @error.once="imageError" />
-          <div>
-            <span class="item-state">已报名</span>
+            @error.once="imageError"
+          />
+          <div class="activity-copy">
             <h3 :style="{ fontFamily: activityTitleFont(item.titleFont) }">{{ item.title }}</h3>
+            <span v-if="item.publishStatus === 'draft'" class="draft">草稿</span>
+            <span v-else-if="item.publishStatus === 'offline'" class="draft">已下架</span>
+            <span v-else-if="item.publishStatus === 'cancelled'" class="draft">已取消</span>
+            <template v-if="activeSection">
+              <p class="event-time">{{ eventTime(item.startTime) }}</p>
+              <div class="location-tags">
+                <span>{{ item.campus || '校区待定' }}</span>
+                <span>{{ item.location || '地点待定' }}</span>
+              </div>
+            </template>
           </div>
+<<<<<<< Updated upstream
           <ArrowUpRight :size="19"
         /></RouterLink>
       </section>
@@ -166,253 +208,173 @@ onMounted(load)
     </div>
     <footer class="page-footer">MAKE A LITTLE ROOM FOR GOOD TIMES. <span>✱ ACTIFUL</span></footer>
   </div>
+=======
+          <ArrowUpRight v-if="activeSection" :size="20" class="row-arrow" aria-hidden="true" />
+        </RouterLink>
+        <p
+          v-if="
+            !section.items.length ||
+            (draftsOnly && !section.items.some((item) => item.publishStatus === 'draft'))
+          "
+          class="feedback"
+        >
+          {{ draftsOnly ? '暂无草稿' : '暂无活动' }}
+        </p>
+      </div>
+    </section>
+  </main>
+>>>>>>> Stashed changes
 </template>
+
 <style scoped>
 .my-page {
+  min-width: 0;
   min-height: 100%;
-  padding: 60px 6%;
-  background: radial-gradient(ellipse at 90% 0%, #b7a1db0e, transparent 50%), var(--background);
+  padding: clamp(24px, 5vw, 60px) 6%;
   color: var(--foreground);
 }
 .page-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-}
-.eyebrow {
-  font-size: 10px;
-  letter-spacing: 2.5px;
-  color: var(--accent-text);
+  flex-wrap: wrap;
+  gap: 16px;
 }
 h1 {
-  font-size: 48px;
+  font-size: clamp(32px, 5vw, 48px);
   font-weight: 800;
-  letter-spacing: -2px;
-  margin: 16px 0;
+  letter-spacing: -0.04em;
 }
-h1 span {
-  color: var(--accent-text);
-  margin-left: 18px;
+h2 {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 14px;
 }
-.page-header p,
-.section-intro {
-  font-size: 13px;
-  color: var(--muted);
-  line-height: 1.8;
-}
-.primary-button {
+.primary-button,
+.heading-link {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  padding: 14px 22px;
+  gap: 8px;
+}
+.primary-button {
+  padding: 10px 15px;
   background: #c6b2df;
   color: #202516;
   border-radius: 9px;
-  font-size: 13px;
   font-weight: 700;
-  white-space: nowrap;
 }
-.mode-banner {
+.heading-link svg,
+.row-arrow,
+.back-link,
+.draft {
+  color: var(--accent-text);
+}
+.back-link {
+  margin-top: 16px;
+}
+.activity-section {
   margin-top: 32px;
-  border: 1px solid #cab4ed30;
-  padding: 13px 17px;
-  border-radius: 8px;
-  color: var(--accent-text);
-  font-size: 12px;
-}
-.success-message {
-  color: var(--accent-text);
-  font-size: 13px;
-  margin-top: 20px;
-}
-.activity-columns {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6%;
-  margin-top: 50px;
-}
-.section-heading {
-  margin-bottom: 20px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  height: 36px;
-}
-.section-heading h2 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 20px;
-  font-weight: 650;
-}
-.section-heading h2 > span {
-  font-size: 12px;
-  color: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: 30px;
-  padding: 2px 8px;
-}
-.section-heading svg {
-  color: var(--accent-text);
-}
-.section-intro {
-  margin: 10px 0 22px;
-}
-.icon-button {
-  color: var(--accent-text);
-}
-.filter-bar {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 20px;
-  padding: 5px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  width: max-content;
-}
-.filter-bar button {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 13px;
-  font-size: 12px;
-  color: var(--muted);
-  border-radius: 6px;
-  cursor: pointer;
-}
-.filter-bar button.selected {
-  background: var(--surface-hover);
-  color: var(--foreground);
-}
-.filter-bar button span {
-  font-size: 10px;
-  color: var(--accent-text);
-}
-.empty-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 260px;
-  border: 1px dashed var(--border);
-  border-radius: 14px;
-  padding: 24px;
-  text-align: center;
-  color: var(--accent-text);
-}
-.empty-card h3 {
-  font-size: 16px;
-  color: var(--foreground);
-  margin-top: 20px;
-}
-.empty-card p {
-  font-size: 12px;
-  color: var(--muted);
-  margin: 12px 0;
-  line-height: 1.8;
-}
-.text-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--accent-text);
-  font-size: 12px;
-  margin-top: 10px;
-  cursor: pointer;
-}
-.activity-item {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 17px 0;
-  border-bottom: 1px solid var(--border);
-}
-.activity-item img {
-  width: 82px;
-  height: 82px;
-  object-fit: cover;
-  border-radius: 9px;
-  flex-shrink: 0;
-}
-.activity-item > div {
-  flex: 1;
   min-width: 0;
 }
-.activity-item h3 {
-  font-size: 17px;
-  line-height: 1.5;
-  margin-top: 7px;
-  overflow-wrap: anywhere;
+.activity-strip {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding: 5px 5px 14px;
 }
-.item-state {
-  font-size: 10px;
+.activity-strip .activity-card {
+  flex: 0 0 clamp(105px, 15vw, 156px);
+  min-width: 0;
+}
+.activity-strip img {
+  width: 100%;
+  aspect-ratio: 1;
+}
+.activity-strip h3 {
+  margin-top: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.activity-card img {
+  display: block;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.activity-card:hover h3 {
   color: var(--accent-text);
 }
-.activity-item > svg {
-  color: var(--muted);
+.activity-list {
+  display: grid;
+  gap: 12px;
+  max-width: 740px;
+}
+.activity-list .activity-card {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2vw, 18px);
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.activity-list .activity-card:hover {
+  background: var(--surface-hover);
+}
+.activity-list img {
+  width: clamp(52px, 10vw, 96px);
+  aspect-ratio: 1;
   flex-shrink: 0;
 }
-.activity-item:hover h3 {
-  color: var(--accent-text);
+.activity-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-.page-footer {
-  border-top: 1px solid var(--border);
-  margin-top: 90px;
-  padding-top: 23px;
-  display: flex;
-  justify-content: space-between;
-  font-size: 9px;
+h3 {
+  font-weight: 650;
+}
+.row-arrow {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+.feedback,
+.event-time {
   color: var(--muted);
-  letter-spacing: 1.5px;
+  margin-top: 6px;
+  font-size: 14px;
 }
-.loading {
-  padding: 100px 0;
+.feedback button {
+  color: var(--accent-text);
+  cursor: pointer;
+}
+.location-tags,
+.filters {
   display: flex;
-  gap: 12px;
-  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.location-tags span,
+.filters a,
+.draft {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 12px;
+}
+.filters {
+  margin-bottom: 12px;
+}
+.filters [aria-current='page'] {
+  background: var(--surface-hover);
   color: var(--accent-text);
 }
-.spin {
-  animation: spin 1s linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+.draft {
+  display: inline-block;
+  margin-top: 4px;
 }
 a:focus-visible,
 button:focus-visible {
-  outline: 2px solid #c6b2df;
-  outline-offset: 5px;
-}
-@media (max-width: 800px) {
-  .activity-columns {
-    grid-template-columns: 1fr;
-    gap: 45px;
-  }
-  .my-page {
-    padding: 35px 6%;
-  }
-  h1 {
-    font-size: 36px;
-  }
-  .page-header {
-    align-items: flex-start;
-  }
-  .primary-button {
-    padding: 11px;
-    font-size: 11px;
-  }
-  .page-footer {
-    gap: 15px;
-    font-size: 8px;
-    line-height: 1.8;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .spin {
-    animation: none;
-  }
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
 }
 </style>
