@@ -248,6 +248,7 @@ async function submit(cancel = false) {
       const value = await (cancel
         ? cancelActivityRegistration(activity.value.id)
         : registerActivity(activity.value.id))
+      if (!cancel) window.dispatchEvent(new Event('activity-registered'))
       if (current !== version) return
       setActivity(value)
       notice.value = cancel ? '已取消报名。' : '报名成功，期待与你见面。'

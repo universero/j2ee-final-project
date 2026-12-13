@@ -114,10 +114,10 @@ body:has(.app-shell) {
 }
 :root[data-theme='light'] {
   color-scheme: light;
-  --background: #fafafa;
+  --background: #f9f9fc;
   --surface: #ffffff;
-  --foreground: #171717;
-  --muted: #666;
+  --foreground: #21212b;
+  --muted: #646573;
 }
 html,
 body {
@@ -150,12 +150,12 @@ body {
   --danger-text: #ffb4ad;
 }
 :root[data-theme='light'] {
-  --border: #ded8e4;
-  --surface-soft: #f5f2f8;
-  --surface-hover: #eae3f2;
-  --accent-text: #76528f;
+  --border: #e1e1ea;
+  --surface-soft: #f3f3f8;
+  --surface-hover: #eaeaf5;
+  --accent-text: #674c91;
   --danger-text: #a73030;
-  scrollbar-color: #a399ad #f2eef5;
+  scrollbar-color: #aaaaba #f1f1f6;
 }
 [data-theme='light'] .bg-neutral-800 {
   background-color: var(--surface-soft);
@@ -166,4 +166,21 @@ body {
 }
 [data-theme='light'] .hover\:bg-neutral-800:hover {
   background-color: var(--surface-hover);
+}
+
+:root.theme-reveal::view-transition-old(root),
+:root.theme-reveal::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+:root.theme-reveal::view-transition-new(root) {
+  animation: theme-reveal 560ms cubic-bezier(0.22, 0.7, 0.25, 1) both;
+}
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0 at var(--theme-origin));
+  }
+  to {
+    clip-path: circle(var(--theme-radius) at var(--theme-origin));
+  }
 }

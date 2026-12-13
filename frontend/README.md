@@ -2,6 +2,12 @@
 
 This template should help get you started developing with Vue 3 in Vite.
 
+## 通知演示
+
+运行 `npm run dev:frontend` 或 `npm run dev`，在 Vite 地址后打开 `/explore?demoNotifications=1`。
+无需登录即可测试三类通知、单条跳转和全部已读。演示状态保存在当前页面内存中，刷新该地址即可重置。
+重新加载 `/explore` 可退出演示并使用真实接口。演示不会写入账号，也不会触发后端定时任务。
+
 ## Recommended IDE Setup
 
 [VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).

@@ -68,6 +68,11 @@ const hasFailed = computed(() => groups.value.some((group) => group.failed))
 const hasActivities = computed(() => groups.value.some((group) => group.items.length))
 let controller: AbortController
 
+function toggleFilters() {
+  filterOpened.value = !filterOpened.value
+  filterHovered.value = false
+}
+
 function closeFilterPanel() {
   filterHovered.value = false
   filterOpened.value = false
@@ -210,7 +215,7 @@ watchEffect(
             @keydown.esc.stop="closeFilterPanel"
           >
             <div
-              class="flex min-w-0 flex-1 gap-2 rounded-full border border-white/35 bg-black/20 p-1.5 focus-within:border-white/80"
+              class="search-field flex min-w-0 flex-1 gap-2 rounded-full border border-white/35 bg-black/20 p-1.5 focus-within:border-white/80"
             >
               <input
                 v-model="keyword"
@@ -235,57 +240,59 @@ watchEffect(
                 :aria-expanded="filterPanelVisible"
                 class="filter-surface inline-flex size-11 items-center justify-center rounded-[1.2rem] border border-white/35 text-white hover:border-white/70"
                 @pointerenter="filterHovered = $event.pointerType === 'mouse'"
-                @click="filterOpened = !filterOpened"
+                @click="toggleFilters"
               >
                 <SlidersHorizontal :size="17" aria-hidden="true" />
               </button>
 
-              <div
-                v-show="filterPanelVisible"
-                id="explore-filters"
-                class="filter-dropdown col-span-3 row-start-2 pt-2 text-left"
-              >
+              <Transition name="filter-pop">
                 <div
-                  class="filter-surface grid grid-cols-2 gap-3 rounded-xl border border-white/35 p-3 shadow-lg sm:grid-cols-4"
+                  v-show="filterPanelVisible"
+                  id="explore-filters"
+                  class="filter-dropdown absolute inset-x-0 top-full z-10 pt-2 text-left"
                 >
-                  <label class="filter-label">
-                    校区
-                    <select v-model="campus" class="filter-control" @change="applyFilters">
-                      <option value="">全部校区</option>
-                      <option v-for="item in campuses" :key="item.name" :value="item.label">
-                        {{ item.label }}
-                      </option>
-                    </select>
-                  </label>
-                  <label class="filter-label">
-                    类型
-                    <select v-model="category" class="filter-control" @change="applyFilters">
-                      <option value="">全部类型</option>
-                      <option v-for="(label, value) in categories" :key="value" :value="value">
-                        {{ label }}
-                      </option>
-                    </select>
-                  </label>
-                  <label class="filter-label">
-                    开始日期
-                    <input
-                      v-model="startDate"
-                      type="date"
-                      class="filter-control"
-                      @change="applyFilters"
-                    />
-                  </label>
-                  <label class="filter-label">
-                    结束日期
-                    <input
-                      v-model="endDate"
-                      type="date"
-                      class="filter-control"
-                      @change="applyFilters"
-                    />
-                  </label>
+                  <div
+                    class="filter-surface grid grid-cols-2 gap-3 rounded-xl border border-white/35 p-3 shadow-lg sm:grid-cols-4"
+                  >
+                    <label class="filter-label">
+                      校区
+                      <select v-model="campus" class="filter-control" @change="applyFilters">
+                        <option value="">全部校区</option>
+                        <option v-for="item in campuses" :key="item.name" :value="item.label">
+                          {{ item.label }}
+                        </option>
+                      </select>
+                    </label>
+                    <label class="filter-label">
+                      类型
+                      <select v-model="category" class="filter-control" @change="applyFilters">
+                        <option value="">全部类型</option>
+                        <option v-for="(label, value) in categories" :key="value" :value="value">
+                          {{ label }}
+                        </option>
+                      </select>
+                    </label>
+                    <label class="filter-label">
+                      开始日期
+                      <input
+                        v-model="startDate"
+                        type="date"
+                        class="filter-control"
+                        @change="applyFilters"
+                      />
+                    </label>
+                    <label class="filter-label">
+                      结束日期
+                      <input
+                        v-model="endDate"
+                        type="date"
+                        class="filter-control"
+                        @change="applyFilters"
+                      />
+                    </label>
+                  </div>
                 </div>
-              </div>
+              </Transition>
             </div>
             <button
               type="button"
@@ -439,20 +446,64 @@ watchEffect(
   background: rgb(0 0 0 / 25%);
 }
 
+.filter-dropdown {
+  transform-origin: 86% top;
+}
+.filter-pop-enter-active {
+  transition:
+    opacity 180ms ease,
+    transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.filter-pop-leave-active {
+  pointer-events: none;
+  transition:
+    opacity 140ms ease,
+    transform 140ms ease;
+}
+.filter-pop-enter-from,
+.filter-pop-leave-to {
+  opacity: 0;
+  transform: translateY(-0.55rem) scale(0.98);
+}
+@media (prefers-reduced-motion: reduce) {
+  .filter-pop-enter-active,
+  .filter-pop-leave-active {
+    transition: none;
+  }
+}
+:global([data-theme='light'] .explore-hero) {
+  --prism-top-opacity: 0.42;
+}
+:global([data-theme='light'] .explore-hero p) {
+  color: var(--foreground);
+}
+:global([data-theme='light'] .explore-hero .search-field),
+:global([data-theme='light'] .explore-hero button.filter-surface) {
+  background: rgb(255 255 255 / 65%);
+}
+:global([data-theme='light'] .explore-hero .search-field button) {
+  background: var(--foreground);
+  color: white;
+}
+.filter-dropdown .filter-surface {
+  background: var(--surface);
+  border-color: var(--border);
+  box-shadow: 0 12px 36px rgb(22 15 42 / 16%);
+}
 .filter-label {
   display: grid;
   gap: 0.25rem;
   font-size: 0.75rem;
   font-weight: 600;
-  color: white;
+  color: var(--foreground);
+  min-width: 0;
 }
 
 .filter-control {
   width: 100%;
   min-width: 0;
   min-height: 2.55rem;
-  color-scheme: dark;
-  border: 1px solid rgb(255 255 255 / 35%);
+  border: 1px solid var(--border);
   border-radius: 0.75rem;
   background: transparent;
   padding: 0.35rem 0.65rem;
@@ -460,7 +511,7 @@ watchEffect(
 }
 
 .filter-control option {
-  background: #171717;
+  background: var(--surface);
 }
 
 .explore-hero {

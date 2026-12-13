@@ -83,6 +83,9 @@ const navigation = [
           />
           <Moon v-else :size="28" :stroke-width="2" aria-hidden="true" />
         </span>
+        <span aria-hidden="true" class="sidebar-label">{{
+          themeControl.theme.value === 'dark' ? 'Light mode' : 'Dark mode'
+        }}</span>
       </button>
       <RouterLink to="/login" aria-label="Log in" class="sidebar-row sidebar-link">
         <span class="sidebar-icon">
@@ -107,10 +110,10 @@ const navigation = [
 }
 
 :global([data-theme='light'] .app-sidebar) {
-  background: #aaa1b5;
+  background: var(--surface);
 }
 
-.app-sidebar:has(.sidebar-row:focus-visible) {
+.app-sidebar:has(:focus-visible) {
   width: min(13rem, 72vw);
 }
 
@@ -154,7 +157,7 @@ const navigation = [
     transform 200ms ease-out;
 }
 
-.app-sidebar:has(.sidebar-row:focus-visible) .sidebar-label {
+.app-sidebar:has(:focus-visible) .sidebar-label {
   opacity: 1;
   transform: none;
 }
@@ -184,7 +187,7 @@ const navigation = [
 }
 
 .sidebar-theme-toggle {
-  width: var(--sidebar-icon-size);
+  width: 100%;
   padding: 0;
   border: 0;
   background: transparent;

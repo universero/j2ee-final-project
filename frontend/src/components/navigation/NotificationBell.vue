@@ -2,8 +2,9 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { AlarmClock, Bell, CalendarClock, TicketCheck } from 'lucide-vue-next'
+import { AlarmClock, Bell, BellOff, X, CalendarClock, TicketCheck } from 'lucide-vue-next'
 import {
+  notificationDemo,
   listNotifications,
   markAllNotificationsRead,
   markNotificationRead,
@@ -21,7 +22,10 @@ const unread = ref(0)
 const bellButton = ref<HTMLElement>()
 const panelStyle = ref<Record<string, string>>({})
 let timer: ReturnType<typeof setInterval> | undefined
-let lastCheck = 0
+let revision = 0
+const saving = ref(false)
+const error = ref('')
+let observer: ResizeObserver | undefined
 
 const typeMeta: Record<NotificationType, { label: string; icon: Component }> = {
   REGISTRATION: { label: '报名成功', icon: TicketCheck },
@@ -46,9 +50,12 @@ function relative(iso: string) {
 }
 
 async function refresh() {
-  lastCheck = Date.now()
+  if (saving.value) return
+  const current = ++revision
   try {
     const data = await listNotifications()
+    if (current !== revision) return
+    error.value = ''
     if (!data) {
       loggedIn.value = false
       open.value = false
@@ -58,7 +65,7 @@ async function refresh() {
     items.value = data.items
     unread.value = data.unread
   } catch {
-    // 网络抖动保持现状，等待下一轮轮询。
+    if (current === revision) error.value = '刷新失败，稍后将自动重试'
   }
 }
 
@@ -67,13 +74,14 @@ function place() {
   const anchor = bellButton.value
   if (!anchor) return
   const rect = anchor.getBoundingClientRect()
-  const width = Math.min(340, window.innerWidth - 16)
-  let left = rect.right + 10
+  const width = Math.min(368, window.innerWidth - 16)
+  let left = (anchor.closest('.app-sidebar')?.getBoundingClientRect().right ?? rect.right) + 8
   if (left + width > window.innerWidth - 8) left = window.innerWidth - width - 8
-  const bottom = window.innerHeight - rect.top + 8
+  const bottom = Math.max(8, window.innerHeight - rect.bottom)
   panelStyle.value = {
     left: `${Math.max(left, 8)}px`,
-    bottom: `${Math.max(bottom, 8)}px`,
+    bottom: `${bottom}px`,
+    maxHeight: `min(28rem, ${Math.max(0, window.innerHeight - bottom - 8)}px)`,
     width: `${width}px`,
   }
 }
@@ -83,8 +91,7 @@ async function toggle() {
     open.value = false
     return
   }
-  await refresh()
-  if (!loggedIn.value) return
+  void refresh()
   place()
   open.value = true
   await nextTick()
@@ -99,17 +106,25 @@ function onOutside(event: PointerEvent) {
   open.value = false
 }
 function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') open.value = false
+  if (event.key === 'Escape' && open.value) {
+    open.value = false
+    bellButton.value?.focus()
+  }
 }
 
 async function openItem(item: NotificationItem) {
+  if (saving.value) return
   if (!item.read) {
+    saving.value = true
+    revision++
     try {
       const result = await markNotificationRead(item.id)
       item.read = true
       unread.value = result.unread
     } catch {
       // 标记失败不影响跳转。
+    } finally {
+      saving.value = false
     }
   }
   open.value = false
@@ -117,12 +132,18 @@ async function openItem(item: NotificationItem) {
 }
 
 async function readAll() {
+  if (saving.value) return
+  saving.value = true
+  revision++
+  error.value = ''
   try {
     const result = await markAllNotificationsRead()
     unread.value = result.unread
     items.value = items.value.map((item) => ({ ...item, read: true }))
   } catch {
-    // 保持现状，等待下一轮轮询。
+    error.value = '标记失败，请重试'
+  } finally {
+    saving.value = false
   }
 }
 
@@ -130,18 +151,31 @@ watch(
   () => route.path,
   () => {
     open.value = false
-    // 登录状态变化（登录页跳转等）后尽快恢复角标。
-    if (!loggedIn.value && Date.now() - lastCheck > 15_000) void refresh()
+    void refresh()
   },
 )
 
+watch(open, (visible) => {
+  observer?.disconnect()
+  if (visible && bellButton.value && typeof ResizeObserver !== 'undefined') {
+    observer = new ResizeObserver(place)
+    observer.observe(bellButton.value)
+  }
+})
+
 onMounted(() => {
+  window.addEventListener('resize', place)
+  window.addEventListener('activity-registered', refresh)
   document.addEventListener('pointerdown', onOutside, true)
   document.addEventListener('keydown', onKeydown)
   void refresh()
   timer = setInterval(() => void refresh(), 60_000)
 })
 onBeforeUnmount(() => {
+  revision++
+  observer?.disconnect()
+  window.removeEventListener('resize', place)
+  window.removeEventListener('activity-registered', refresh)
   document.removeEventListener('pointerdown', onOutside, true)
   document.removeEventListener('keydown', onKeydown)
   if (timer) clearInterval(timer)
@@ -165,7 +199,7 @@ onBeforeUnmount(() => {
           unread > 99 ? '99+' : unread
         }}</span>
       </span>
-      <span aria-hidden="true" class="bell-label">通知</span>
+      <span aria-hidden="true" class="bell-label">Notifications</span>
     </button>
 
     <Teleport to="body">
@@ -179,10 +213,22 @@ onBeforeUnmount(() => {
           tabindex="-1"
         >
           <header class="popover-head">
-            <strong>通知</strong>
+            <strong>{{ notificationDemo ? '通知演示' : '通知' }}</strong>
             <span v-if="unread" class="head-unread">{{ unread }} 条未读</span>
-            <button v-if="unread" type="button" class="read-all" @click="readAll">全部已读</button>
+            <button
+              v-if="unread"
+              type="button"
+              class="read-all"
+              :disabled="saving"
+              @click="readAll"
+            >
+              全部已读
+            </button>
+            <button type="button" class="dismiss" aria-label="关闭通知" @click="open = false">
+              <X :size="17" />
+            </button>
           </header>
+          <p v-if="error" class="error" role="alert">{{ error }}</p>
           <ul v-if="items.length" class="notification-list">
             <li v-for="item in items" :key="item.id">
               <button
@@ -206,7 +252,11 @@ onBeforeUnmount(() => {
               </button>
             </li>
           </ul>
-          <p v-else class="empty">暂时没有通知</p>
+          <div v-else-if="!error" class="empty">
+            <BellOff :size="24" aria-hidden="true" />
+            <strong>暂时没有通知</strong>
+            <span>报名确认和活动提醒会显示在这里</span>
+          </div>
         </div>
       </Transition>
     </Teleport>
@@ -215,6 +265,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .bell-row {
+  width: 100%;
   display: flex;
   align-items: center;
   min-width: 0;
@@ -277,9 +328,14 @@ onBeforeUnmount(() => {
     transform 200ms ease-out;
 }
 
-.app-sidebar:hover .bell-label,
-.bell-row:focus-visible .bell-label,
-.bell-row.is-open .bell-label {
+@media (hover: hover) {
+  .app-sidebar:hover .bell-label {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.app-sidebar:has(:focus-visible) .bell-label {
   opacity: 1;
   transform: none;
 }
@@ -289,13 +345,14 @@ onBeforeUnmount(() => {
   z-index: 60;
   display: flex;
   flex-direction: column;
-  max-height: min(28rem, 60vh);
+
   overflow-y: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--border);
   border-radius: 1.1rem;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  box-shadow: 0 18px 48px -12px rgb(0 0 0 / 45%);
+  background: var(--surface);
+  transform-origin: bottom left;
+  box-shadow: 0 14px 44px rgb(15 10 28 / 20%);
   scrollbar-width: thin;
   padding: 0.35rem;
   cursor: default;
@@ -319,7 +376,32 @@ onBeforeUnmount(() => {
   transform: translateY(0.4rem) scale(0.97);
 }
 
+.dismiss {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  color: var(--muted);
+  cursor: pointer;
+}
+.read-all + .dismiss {
+  margin-left: 0;
+}
+.dismiss:hover {
+  background: var(--surface-hover);
+}
+.error {
+  color: var(--danger-text);
+  padding: 0.8rem;
+  font-size: 0.85rem;
+}
 .popover-head {
+  position: sticky;
+  top: -0.35rem;
+  z-index: 1;
+  background: var(--surface);
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -356,6 +438,8 @@ onBeforeUnmount(() => {
 }
 
 .notification-list {
+  display: grid;
+  gap: 0.25rem;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -460,9 +544,20 @@ onBeforeUnmount(() => {
   background: var(--accent-text);
 }
 
+.empty strong {
+  color: var(--foreground);
+  font-size: 0.95rem;
+}
+.empty svg {
+  color: var(--accent-text);
+  margin-bottom: 0.35rem;
+}
 .empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
   margin: 0;
-  padding: 1.4rem 0.7rem 1.2rem;
+  padding: 2rem 0.7rem;
   text-align: center;
   font-size: 0.85rem;
   color: var(--muted);

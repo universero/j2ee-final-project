@@ -10,6 +10,7 @@ import {
 } from '@/services/notifications'
 
 vi.mock('@/services/notifications', () => ({
+  notificationDemo: false,
   listNotifications: vi.fn(),
   markNotificationRead: vi.fn(),
   markAllNotificationsRead: vi.fn(),
@@ -115,5 +116,25 @@ describe('NotificationBell', () => {
     expect(markAllNotificationsReadMock).toHaveBeenCalled()
     expect(document.querySelector('.unread-dot')).toBeNull()
     await view.unmount()
+  })
+
+  it('ignores an older refresh after marking all read and stays closed after Escape', async () => {
+    let resolve!: (value: NotificationList) => void
+    const pending = new Promise<NotificationList>((done) => {
+      resolve = done
+    })
+    listNotificationsMock.mockResolvedValueOnce(notice()).mockReturnValueOnce(pending)
+    markAllNotificationsReadMock.mockResolvedValue({ unread: 0 })
+    const view = mount(NotificationBell, { global: { plugins: [makeRouter()] } })
+    await flushPromises()
+    await view.get('.bell-row').trigger('click')
+    document.querySelector<HTMLButtonElement>('.read-all')!.click()
+    await flushPromises()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    resolve(notice())
+    await flushPromises()
+    expect(view.find('.bell-badge').exists()).toBe(false)
+    expect(document.querySelector('.notification-popover')).toBeNull()
+    view.unmount()
   })
 })

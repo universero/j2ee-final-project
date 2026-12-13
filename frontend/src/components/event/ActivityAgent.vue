@@ -261,7 +261,7 @@ function edit(i: number) {
   position: relative;
   margin: 1rem auto 0;
   max-width: 46rem;
-  color: #401c35;
+  color: var(--foreground);
 }
 .launcher {
   display: inline-grid;
@@ -269,8 +269,8 @@ function edit(i: number) {
   align-items: center;
   padding: 0.25rem 0.9rem 0.25rem 0.25rem;
   font-weight: 700;
-  background: #fff7fc;
-  border: 1px solid #eac9e1;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 2rem;
 }
 .mascot {
@@ -357,31 +357,17 @@ function edit(i: number) {
   margin-top: 0.85rem;
   padding: 1rem 1.15rem 1.1rem;
   text-align: left;
-  color: #41294c;
-  --panel: rgb(255 247 252 / 88%);
-}
-:global([data-theme='light']) .chat,
-:global([data-theme='light']) .results {
-  --panel: rgb(255 251 254 / 94%);
-}
-.chat::before,
-.results::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  border-radius: 1.35rem;
-  background: var(--panel);
-  border: 1px solid #eac9e1;
-  box-shadow: 0 2px 10px rgb(64 28 53 / 8%);
+  color: var(--foreground);
+  border-radius: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
 }
 .chat-header {
   display: flex;
   align-items: center;
   gap: 0.6rem;
   padding-bottom: 0.7rem;
-  border-bottom: 1px solid #eac9e1;
+  border-bottom: 1px solid var(--border);
 }
 .mascot.mini {
   flex: 0 0 auto;
@@ -399,21 +385,21 @@ function edit(i: number) {
 .chat-title small,
 .question small {
   font-size: 0.72rem;
-  color: color-mix(in srgb, #41294c 62%, #fff7fc);
+  color: var(--muted);
 }
 .chat-actions {
   display: flex;
   gap: 0.3rem;
 }
-.chat-actions button {
+.chat .chat-actions button {
   width: 1.9rem;
   height: 1.9rem;
   padding: 0;
   border-radius: 50%;
   background: transparent;
 }
-.chat-actions button:hover:enabled {
-  background: color-mix(in srgb, #41294c 10%, transparent);
+.chat .chat-actions button:hover:enabled {
+  background: var(--surface-hover);
 }
 .question {
   display: flex;
@@ -431,9 +417,11 @@ function edit(i: number) {
   gap: 0.45rem;
   margin: 0.7rem 0;
 }
-.chips button {
-  border-color: color-mix(in srgb, #41294c 22%, transparent);
-  background: rgb(255 255 255 / 60%);
+.chat .chips button {
+  font-size: 0.85rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
   transition:
     background-color 150ms ease,
     border-color 150ms ease,
@@ -443,10 +431,10 @@ function edit(i: number) {
   border-color: #d7bce9;
   transform: translateY(-1px);
 }
-.chips-review button {
+.chat .chips-review button {
   border-color: transparent;
-  background: #e3cef1;
-  color: #41294c;
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 form {
   display: flex;
@@ -458,7 +446,7 @@ form {
 .chat input {
   border: 1px solid transparent;
   border-radius: 999px;
-  background: color-mix(in srgb, #41294c 9%, transparent);
+  background: var(--surface-hover);
   color: inherit;
 }
 .chat button {
@@ -470,15 +458,15 @@ form {
   cursor: pointer;
 }
 .chat button:hover:enabled {
-  background: color-mix(in srgb, #41294c 18%, transparent);
+  background: var(--surface-hover);
 }
-.chat button[aria-pressed='true'],
+.chat .chips button[aria-pressed='true'],
 .chat .find,
 .chat .send {
-  background: #e3cef1;
-  color: #41294c;
+  background: var(--accent);
+  color: var(--accent-ink);
 }
-.chat button[aria-pressed='true']:hover:enabled {
+.chat .chips button[aria-pressed='true']:hover:enabled {
   background: #dcbceb;
 }
 .chat .find:hover:enabled,
@@ -506,8 +494,8 @@ form {
   gap: 0.35rem;
   padding: 0.4rem 0.7rem;
   border-radius: 1.25rem;
-  background: rgb(255 255 255 / 60%);
-  border-color: color-mix(in srgb, #41294c 18%, transparent);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
 }
 .composer:focus-within {
   outline: none;
@@ -524,8 +512,8 @@ form {
 }
 .chat .tag,
 .chat .tag:hover:enabled {
-  background: #e3cef1;
-  color: #41294c;
+  background: var(--accent);
+  color: var(--accent-ink);
   padding: 0.2rem 0.55rem;
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -557,11 +545,11 @@ form {
 .status-note {
   margin: 0.8rem 0 0;
   font-size: 0.85rem;
-  color: color-mix(in srgb, #41294c 78%, #fff7fc);
+  color: var(--muted);
 }
 .status-note.error {
   font-weight: 600;
-  color: #b3123c;
+  color: var(--danger-text);
 }
 .dots {
   display: inline-flex;
@@ -608,13 +596,13 @@ form {
   margin-top: 0.5rem;
   padding: 0.65rem 0.8rem;
   border-radius: 0.9rem;
-  background: rgb(255 255 255 / 45%);
+  background: var(--surface-soft);
   transition:
     background-color 150ms ease,
     transform 150ms ease;
 }
 .results a:hover {
-  background: rgb(255 255 255 / 85%);
+  background: var(--surface-hover);
   transform: translateX(2px);
 }
 .results b {
@@ -625,7 +613,7 @@ form {
   align-items: center;
   gap: 0.35rem;
   font-size: 0.8rem;
-  color: color-mix(in srgb, #41294c 72%, #fff7fc);
+  color: var(--muted);
 }
 .result-meta svg {
   flex: none;
@@ -670,6 +658,8 @@ form {
   overscroll-behavior: contain;
   scrollbar-width: thin;
   transform-origin: top right;
+  border-radius: 1.25rem;
+  box-shadow: 0 14px 44px rgb(15 10 28 / 22%);
 }
 .agent-pop-enter-active {
   transition:
