@@ -52,7 +52,7 @@ function validate() {
   const result: Record<string, string> = {}
   const names = {
     title: '活动名称',
-    coverUrl: '活动封面',
+    ...(import.meta.env.VITE_SHOWCASE === 'true' ? {} : { coverUrl: '活动封面' }),
     categoryId: '活动分类',
     campus: '所在校区',
     location: '具体地点',

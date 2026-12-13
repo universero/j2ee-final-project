@@ -13,6 +13,9 @@ const loading = ref(true)
 const error = ref('')
 const filter = ref(route.query.tab === 'drafts' ? 'drafts' : 'published')
 const drafts = computed(() => created.value.filter((a) => a.publishStatus === 'draft'))
+const archived = computed(() =>
+  created.value.filter((a) => a.publishStatus === 'offline' || a.publishStatus === 'cancelled'),
+)
 const visible = computed(() =>
   created.value.filter(
     (a) => a.publishStatus === (filter.value === 'drafts' ? 'draft' : 'published'),
@@ -118,7 +121,7 @@ onMounted(load)
             :aria-pressed="filter === 'published'"
             @click="filter = 'published'"
           >
-            已发布 <span>{{ created.length - drafts.length }}</span></button
+            已发布 <span>{{ created.length - drafts.length - archived.length }}</span></button
           ><button
             :class="{ selected: filter === 'drafts' }"
             :aria-pressed="filter === 'drafts'"
@@ -152,6 +155,13 @@ onMounted(load)
           </div>
           <ArrowUpRight :size="19"
         /></RouterLink>
+        <details v-if="archived.length" class="mt-5">
+          <summary class="cursor-pointer">已下架与已取消（{{ archived.length }}）</summary>
+          <div v-for="item in archived" :key="item.id" class="activity-item">
+            <span class="item-state">{{ item.publishStatus === 'offline' ? '已下架' : '已取消' }}</span>
+            <h3>{{ item.title }}</h3>
+          </div>
+        </details>
       </section>
     </div>
     <footer class="page-footer">MAKE A LITTLE ROOM FOR GOOD TIMES. <span>✱ ACTIFUL</span></footer>
