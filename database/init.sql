@@ -142,7 +142,7 @@ CREATE TABLE activities (
   KEY idx_activities_hot (publish_status, view_count),
   CONSTRAINT fk_activities_category
     FOREIGN KEY (category_id) REFERENCES activity_categories (id)
-    ON UPDATE CASCADE ON DELETE RESTRICT,
+    ON DELETE RESTRICT,
   CONSTRAINT fk_activities_creator
     FOREIGN KEY (created_by) REFERENCES users (id)
     ON UPDATE CASCADE ON DELETE RESTRICT,
