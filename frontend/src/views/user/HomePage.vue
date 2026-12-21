@@ -239,7 +239,7 @@ async function removeAccount() {
           <label>昵称<input v-model.trim="form.nickname" maxlength="50" required /></label>
           <label>姓名<input v-model.trim="form.name" maxlength="50" required /></label>
           <label
-            >用户类型<select v-model="form.userType">
+            >用户类型<select v-model="form.userType" :disabled="profile.studentLogin">
               <option value="STUDENT">学生</option>
               <option value="TEACHER">老师</option>
             </select></label
@@ -251,6 +251,7 @@ async function removeAccount() {
               maxlength="50"
               pattern="[A-Za-z0-9-]{0,50}"
               :required="form.userType === 'STUDENT'"
+              :readonly="profile.studentLogin"
           /></label>
           <label
             >学院 / 院系<input v-model.trim="form.department" maxlength="100" required

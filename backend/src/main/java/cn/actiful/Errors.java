@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
 public class Errors {
@@ -56,6 +57,12 @@ public class Errors {
     ResponseEntity<?> invalid(Exception error) {
         return ResponseEntity.badRequest()
             .body(Map.of("code", "INVALID_ARGUMENT", "message", "请求参数格式不正确"));
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    ResponseEntity<?> notFound() {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+            .body(Map.of("code", "NOT_FOUND", "message", "请求的资源不存在"));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

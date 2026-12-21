@@ -26,8 +26,6 @@ public class DevLoginController {
    id=db.queryForList("SELECT id FROM users WHERE email=? AND account_status=1 AND deleted_at IS NULL",
       Long.class,"campus"+(-id)+"@demo.invalid").stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
   }
-  var old=r.getSession(false);if(old!=null)old.invalidate();
-  r.getSession(true).setAttribute("userId",id);
-  profiles.user(r);return ProfileController.ok(profiles.profile(id));
+  return profiles.startSession(id,r);
  }
 }

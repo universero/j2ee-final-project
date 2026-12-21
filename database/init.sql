@@ -22,6 +22,7 @@ DROP TABLE IF EXISTS activities;
 DROP TABLE IF EXISTS activity_categories;
 DROP TABLE IF EXISTS email_login_codes;
 DROP TABLE IF EXISTS user_roles;
+DROP TABLE IF EXISTS student_credentials;
 DROP TABLE IF EXISTS users;
 SET FOREIGN_KEY_CHECKS = 1;
 
@@ -75,11 +76,21 @@ CREATE TABLE user_roles (
   COLLATE = utf8mb4_unicode_ci
   COMMENT = '用户角色';
 
--- 邮箱验证码只保存哈希，不保存明文验证码。
+CREATE TABLE student_credentials (
+  user_id BIGINT UNSIGNED NOT NULL,
+  student_no VARCHAR(50) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  PRIMARY KEY (user_id),
+  UNIQUE KEY uk_student_credentials_student_no (student_no),
+  CONSTRAINT fk_student_credentials_user FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 邮箱验证码只保存 HMAC 摘要。
 CREATE TABLE email_login_codes (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   email VARCHAR(191) NOT NULL COMMENT '接收验证码的邮箱',
-  code_hash CHAR(64) NOT NULL COMMENT '验证码与服务端密钥组合后的 SHA-256',
+  purpose VARCHAR(8) NOT NULL DEFAULT 'REGISTER' COMMENT 'REGISTER 或 LOGIN',
+  code_hash CHAR(64) NOT NULL COMMENT '服务端 HMAC-SHA256 摘要',
   expires_at DATETIME(3) NOT NULL COMMENT '过期时间',
   used_at DATETIME(3) NULL COMMENT '使用时间；非空表示已使用',
   created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -89,7 +100,7 @@ CREATE TABLE email_login_codes (
 ) ENGINE = InnoDB
   DEFAULT CHARACTER SET = utf8mb4
   COLLATE = utf8mb4_unicode_ci
-  COMMENT = '邮箱登录验证码';
+  COMMENT = '邮箱验证码';
 
 -- 两级固定分类：父分类用于分组，活动必须选择一个叶子分类。
 CREATE TABLE activity_categories (

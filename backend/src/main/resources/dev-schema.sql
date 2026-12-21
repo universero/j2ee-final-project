@@ -13,6 +13,23 @@ CREATE TABLE IF NOT EXISTS users (
  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS student_credentials (
+ user_id BIGINT PRIMARY KEY REFERENCES users(id),
+ student_no VARCHAR(50) NOT NULL UNIQUE,
+ password_hash VARCHAR(255) NOT NULL
+);
+CREATE TABLE IF NOT EXISTS email_login_codes (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT,
+ email VARCHAR(191) NOT NULL,
+ code_hash CHAR(64) NOT NULL,
+ expires_at TIMESTAMP NOT NULL,
+ used_at TIMESTAMP NULL,
+ created_at TIMESTAMP NOT NULL
+);
+ALTER TABLE email_login_codes ADD COLUMN IF NOT EXISTS purpose VARCHAR(8) NOT NULL DEFAULT 'REGISTER';
+CREATE INDEX IF NOT EXISTS idx_email_codes_email_created ON email_login_codes(email,created_at);
+CREATE INDEX IF NOT EXISTS idx_email_codes_expires ON email_login_codes(expires_at);
+
 CREATE TABLE IF NOT EXISTS user_roles (
  user_id BIGINT NOT NULL,
  role_name VARCHAR(40) NOT NULL,
@@ -126,13 +143,19 @@ MERGE INTO activity_categories (id,name,parent_id,sort_order) KEY(id) VALUES
  (401,'勤工助学',400,1),
  (402,'临时活动协助',400,2);
 
-MERGE INTO users (id,email,name,nickname,user_type,department,account_status) KEY(id) VALUES
- (1,'student1@example.edu.cn','张同学','校园漫游者','STUDENT','计算机科学与技术学院',1),
- (2,'teacher@example.edu.cn','李老师','校园同行者','TEACHER','软件工程学院',1);
+INSERT INTO users (id,email,name,nickname,user_type,department,account_status)
+SELECT seed.id,seed.email,seed.name,seed.nickname,seed.user_type,seed.department,1
+FROM (VALUES
+ (1,'student1@example.edu.cn','张同学','校园漫游者','STUDENT','计算机科学与技术学院'),
+ (2,'teacher@example.edu.cn','李老师','校园同行者','TEACHER','软件工程学院')
+) AS seed(id,email,name,nickname,user_type,department)
+WHERE NOT EXISTS (SELECT 1 FROM users u WHERE u.id=seed.id OR u.email=seed.email);
 
-MERGE INTO user_roles (user_id,role_name) KEY(user_id,role_name) VALUES
- (1,'USER'),
- (2,'USER');
+INSERT INTO user_roles (user_id,role_name)
+SELECT u.id,'USER' FROM users u
+WHERE ((u.id=1 AND u.email='student1@example.edu.cn') OR (u.id=2 AND u.email='teacher@example.edu.cn'))
+  AND u.account_status=1 AND u.deleted_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id=u.id AND r.role_name='USER');
 
 MERGE INTO activities (
  id,title_font,title,cover_url,category_id,campus,department,location,organizer_name,

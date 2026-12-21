@@ -14,6 +14,7 @@ export interface Profile {
   nickname: string
   name: string
   studentNo: string
+  studentLogin?: boolean
   userType: 'STUDENT' | 'TEACHER'
   department: string
   email: string

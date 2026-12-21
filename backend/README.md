@@ -26,13 +26,20 @@ Java 21 必须安装。没有系统 Maven 时，backend/mvnw 会从 Maven 官方
 
 监听 127.0.0.1:8081。dev 使用 H2 文件数据库 data/actiful，重启保留修改；头像在 data/avatars。dev 提供两个固定开发账号（学生 id=1、老师 id=2）和覆盖活动筛选的示例数据，前端登录页可以选择账号。注销后开发账号不会自动复活。
 
-frontend/.env.development 已启用 VITE_ACCOUNT_BACKEND=true，Vite 将 /api 转发至 8081。重启前端 npm run dev 后进入 /login 登录。正式构建需自行配置 VITE_ACCOUNT_BACKEND=true 和 VITE_API_BASE_URL=/api，反向代理 API。
+开发和生产前端均使用同源 `/api`。开发时 Vite 将请求转发至 8081，生产部署时由反向代理把 `/api` 转发至后端。
 
-开发登录不验证密码，只用于本机联调。默认配置不启用 dev，/auth/dev-login 不存在；正式环境需将学校登录或邮箱验证码登录接到服务端会话（认证成功后更新 Session ID 并设置 Long 类型 userId），不能开放开发登录。
+后端的演示登录接口仅在 `dev` profile 下启用，登录页的演示账号选择仅出现在 Vite 开发环境。
+
+## 学生注册与登录
+
+- `ACTIFUL_SCHOOL_EMAIL_DOMAINS` 接受逗号分隔的学校邮箱域名。匹配忽略大小写，并校验完整域名。留空时注册关闭。
+- `SPRING_MAIL_USERNAME` 填写 QQ 发件邮箱，`SPRING_MAIL_PASSWORD` 填写其新 SMTP 授权码。后端使用 `smtp.qq.com:465` 和 SSL/TLS。密码登录独立于邮件服务。
+- 注册时校验学号、姓名、学校邮箱、自设密码和注册验证码。登录时填写学号，可用密码或发送至绑定邮箱的登录验证码。两种验证码各自有效 5 分钟，最多校验 5 次，成功后即失效。每个邮箱同用途的发送间隔至少 1 分钟，注册和登录共享邮箱每小时上限。
+- 登录学号按字符串保存并统一大写，前导零保留。注册后，资料编辑可以更新姓名、昵称和院系，绑定邮箱、登录学号和学生身份由注册记录固定。
 
 ## MySQL
 
-配置 DB_URL、DB_USER、DB_PASSWORD 环境变量，启动时不要启用 dev。已有数据库执行一次 backend/database/profile-migration.sql（先备份）；新库 database/init.sql 已有新增字段，不能再执行迁移。init.sql 含 DROP TABLE，不要对已有数据库重新运行。已建好的开发库如需补充筛选示例，只执行 database/expand-activity-seeds.sql。应用不会自动执行 MySQL DDL。
+配置 `DB_URL`、`DB_USER`、`DB_PASSWORD`，使用默认 Spring profile。已有数据库先备份，在已选中的 Actiful 库执行 `backend/database/student-auth-migration.sql`。尚未应用资料迁移的旧库需先执行一次 `backend/database/profile-migration.sql`。学生认证迁移可重复执行，保留用户和报名记录。新库使用 `database/init.sql`，脚本含 `DROP TABLE`，仅供初始化。应用不会自动执行 MySQL DDL。
 
 新增 nickname、student_no、deleted_at；学号以字符串保留前导零。学生必填学号，老师工号可空。身份类型可编辑不代表授予管理员权限，roles/email/account_status 不接受资料编辑请求。昵称/姓名最多 50，院系最多 100；学号/工号最多 50，仅字母数字和连字符。
 
@@ -55,6 +62,11 @@ frontend/.env.development 已启用 VITE_ACCOUNT_BACKEND=true，Vite 将 /api �
 - POST /api/me/avatar：multipart 文件 file，最多 2 MB；Java ImageIO 解码并裁切到 512px PNG；JPG/PNG 可用，WebP 取决于 ImageIO 插件，缺少插件会明确拒绝。
 - GET /api/me/avatar：会话所属头像，不可按其他用户 ID 任意读取。
 - DELETE /api/me/avatar：恢复默认头像。
+- POST /api/auth/email-code 接收 `studentNo`、`email`，为注册发码。
+- POST /api/auth/register 接收 `studentNo`、`name`、`email`、`password`、`code`，创建学生账号并建立会话。
+- POST /api/auth/login 接收 `studentNo`、`password`，建立会话。
+- POST /api/auth/login/email-code 只接收 `studentNo`，统一返回发码请求结果。
+- POST /api/auth/login/email 接收 `studentNo`、`code`，建立会话。
 - POST /api/auth/logout：使当前会话失效并清理 Cookie。切换账号调用此接口后跳转登录页。
 - DELETE /api/me：body {confirmation:'注销账号'}。事务中禁用、记录注销时间、匿名化用户资料并移除角色，保留用户主键及活动/报名历史，删除头像文件，所有旧会话不再有效。历史报名姓名/邮箱快照保留供活动记录使用。
 - POST /api/auth/dev-login：仅 dev，可用 userId 1 或 2，服务端更换会话并检查账号状态。

@@ -29,12 +29,19 @@ public class ProfileController {
   if(id==null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"请先登录");
   return id;
  }
+ Map<String,Object> startSession(long id,HttpServletRequest request) {
+  var previous=request.getSession(false);
+  if(previous!=null)previous.invalidate();
+  request.getSession(true).setAttribute("userId",id);
+  return ok(profile(user(request)));
+ }
  Map<String,Object> profile(long id) {
   return db.queryForObject("SELECT * FROM users WHERE id=?", (rs,n)-> {
    var result=new LinkedHashMap<String,Object>();
    result.put("id",id);result.put("nickname",rs.getString("nickname"));result.put("name",rs.getString("name"));
    result.put("studentNo",Objects.toString(rs.getString("student_no"),""));result.put("userType",rs.getString("user_type"));
    result.put("department",Objects.toString(rs.getString("department"),""));result.put("email",rs.getString("email"));
+   result.put("studentLogin",registeredStudentNo(id).isPresent());
    result.put("avatarUrl",Objects.toString(rs.getString("avatar_url"),""));
    result.put("roles",db.queryForList("SELECT role_name FROM user_roles WHERE user_id=?",String.class,id));return result;
   },id);
@@ -49,11 +56,18 @@ public class ProfileController {
  Map<String,Object> edit(HttpServletRequest r,@Valid @RequestBody Edit e) {
   long id=user(r);
   if(e.userType().equals("STUDENT") && e.studentNo().isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"请填写学号");
+  var loginStudentNo=registeredStudentNo(id);
+  if(loginStudentNo.isPresent() && (!e.userType().equals("STUDENT") || !loginStudentNo.get().equals(e.studentNo()))) {
+   throw new ApiException(HttpStatus.BAD_REQUEST,"LOGIN_ID_IMMUTABLE","已注册账号的登录学号和学生身份不能修改。");
+  }
   // Conditional writes also protect against a concurrently closed account.
   int count=db.update("UPDATE users SET nickname=?,name=?,student_no=?,user_type=?,department=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND account_status=1 AND deleted_at IS NULL",
    e.nickname().trim(),e.name().trim(),e.studentNo().isBlank()?null:e.studentNo(),e.userType(),e.department().trim(),id);
   if(count!=1) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"账号不可用");
   return ok(profile(id));
+ }
+ private Optional<String> registeredStudentNo(long id) {
+  return db.queryForList("SELECT student_no FROM student_credentials WHERE user_id=?",String.class,id).stream().findFirst();
  }
  @PostMapping("/auth/logout") Map<String,Object> logout(HttpServletRequest r,HttpServletResponse response) {
   var session=r.getSession(false);if(session!=null)session.invalidate();
