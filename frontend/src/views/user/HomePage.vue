@@ -4,6 +4,10 @@ import { useRouter } from 'vue-router'
 import {
   UserRound,
   Camera,
+  IdCard,
+  Landmark,
+  Mail,
+  PencilLine,
   Settings,
   LogOut,
   ArrowRightLeft,
@@ -177,8 +181,14 @@ async function leave(switchAccount = false) {
     notice.value = e instanceof Error ? e.message : '退出失败，请重试。'
   }
 }
-function cancelClosure() { closing.value = false; confirmation.value = '' }
-function openClosure() { closing.value = true; settingsOpen.value = false }
+function cancelClosure() {
+  closing.value = false
+  confirmation.value = ''
+}
+function openClosure() {
+  closing.value = true
+  settingsOpen.value = false
+}
 async function removeAccount() {
   if (confirmation.value !== '注销账号' || saving.value) return
   saving.value = true
@@ -211,6 +221,10 @@ async function removeAccount() {
     <div v-else-if="error" role="alert">{{ error }} <button @click="load">重试</button></div>
     <div v-else-if="profile" class="home-grid">
       <section class="profile-panel" aria-label="个人资料">
+        <div
+          class="profile-cover campus-gradient prism-top prism-top--loop"
+          aria-hidden="true"
+        ></div>
         <div class="avatar-wrap">
           <div class="avatar">
             <img
@@ -218,10 +232,10 @@ async function removeAccount() {
               :src="profile.avatarUrl"
               alt="我的头像"
               @error="avatarFailed = true"
-            /><UserRound v-else :size="100" :stroke-width="1.1" />
+            /><UserRound v-else :size="58" :stroke-width="1.4" />
           </div>
           <button class="camera" aria-label="上传头像" @click="input?.click()">
-            <Camera :size="19" />
+            <Camera :size="16" />
           </button>
         </div>
         <input
@@ -261,31 +275,41 @@ async function removeAccount() {
             ><button type="button" :disabled="saving" @click="editing = false">取消</button>
           </div>
         </form>
-        <template v-else
-          ><button class="nickname" title="点击编辑资料" @click="startEditing">
-            {{ profile.nickname }}</button
-          ><button class="text-button" @click="startEditing">编辑个人资料</button></template
-        >
-        <div class="identity-line">
-          <strong>{{ profile.name || '姓名待完善' }}</strong
-          ><span>{{
-            profile.studentNo
-              ? `${profile.userType === 'STUDENT' ? '学号' : '工号'} ${profile.studentNo}`
-              : '学号待完善'
-          }}</span>
-        </div>
-        <div class="identity-line">
-          <span class="user-type">{{ profile.userType === 'TEACHER' ? '老师' : '学生' }}</span
-          ><span>{{ profile.department || '院系待完善' }}</span>
-        </div>
-        <div class="roles">
-          <span v-for="role in profile.roles" :key="role">{{ roleLabels[role] }}</span
-          ><span v-if="!profile.roles.length">普通用户</span>
-        </div>
-        <div class="profile-footer">
-          <span>登录邮箱</span>
-          <p>{{ profile.email }}</p>
-        </div>
+        <template v-else>
+          <button class="nickname" title="点击编辑资料" @click="startEditing">
+            {{ profile.nickname }}
+          </button>
+          <div class="roles">
+            <span class="user-type">{{ profile.userType === 'TEACHER' ? '老师' : '学生' }}</span>
+            <span v-for="role in profile.roles" :key="role">{{ roleLabels[role] }}</span>
+            <span v-if="!profile.roles.length">普通用户</span>
+          </div>
+          <dl class="profile-info">
+            <div>
+              <dt>
+                <IdCard :size="16" aria-hidden="true" />{{
+                  profile.userType === 'STUDENT' ? '学生信息' : '教师信息'
+                }}
+              </dt>
+              <dd>
+                {{ profile.name || '姓名待完善' }} ·
+                {{ profile.userType === 'STUDENT' ? '学号' : '工号' }}
+                {{ profile.studentNo || '待完善' }}
+              </dd>
+            </div>
+            <div>
+              <dt><Landmark :size="16" aria-hidden="true" />学院 / 院系</dt>
+              <dd>{{ profile.department || '院系待完善' }}</dd>
+            </div>
+            <div>
+              <dt><Mail :size="16" aria-hidden="true" />登录邮箱</dt>
+              <dd>{{ profile.email }}</dd>
+            </div>
+          </dl>
+          <button class="edit-profile" @click="startEditing">
+            <PencilLine :size="15" aria-hidden="true" />编辑个人资料
+          </button>
+        </template>
       </section>
       <div class="activity-sections">
         <ActivityCalendar :personal-items="calendarItems" current-month-only />
@@ -309,12 +333,7 @@ async function removeAccount() {
         <form @submit.prevent="removeAccount">
           <input v-model="confirmation" aria-label="注销确认文字" autocomplete="off" />
           <div>
-            <button
-              type="button"
-              :disabled="saving"
-              @click="cancelClosure"
-            >
-              取消</button
+            <button type="button" :disabled="saving" @click="cancelClosure">取消</button
             ><button type="submit" :disabled="confirmation !== '注销账号' || saving">
               {{ saving ? '处理中…' : '确认注销' }}
             </button>
@@ -335,12 +354,7 @@ async function removeAccount() {
         </header>
         <button @click="leave()"><LogOut :size="18" />退出登录</button
         ><button @click="leave(true)"><ArrowRightLeft :size="18" />切换账号</button
-        ><button
-          class="danger"
-          @click="openClosure"
-        >
-          <Trash2 :size="18" />注销账号
-        </button>
+        ><button class="danger" @click="openClosure"><Trash2 :size="18" />注销账号</button>
       </section>
       <button
         class="settings-toggle"
@@ -451,7 +465,7 @@ a {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #b39aca;
+  color: var(--accent-text);
   white-space: nowrap;
 }
 .home-grid {
@@ -462,43 +476,63 @@ a {
   margin: 0 auto;
 }
 .profile-panel {
+  --tint: color-mix(in srgb, var(--accent-text) 10%, var(--surface));
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: 586px;
+  min-width: 0;
   text-align: center;
-  padding: 32px 20px;
-  border: 1px solid #8883;
+  padding: 32px clamp(16px, 2vw, 28px) 24px;
+  border: 1px solid var(--border);
   border-radius: 24px;
   background: var(--surface);
+  box-shadow: 0 12px 36px rgb(30 22 55 / 6%);
   align-self: start;
+  overflow-wrap: anywhere;
+}
+.profile-cover {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 94px;
+  border-radius: 23px 23px 0 0;
+  overflow: hidden;
 }
 .avatar-wrap {
   position: relative;
-  width: 180px;
-  margin: 0 auto 24px;
+  width: 120px;
+  margin: 0 auto 14px;
 }
 .avatar {
-  width: 180px;
-  height: 180px;
+  width: 100%;
+  aspect-ratio: 1;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   border-radius: 50%;
-  background: linear-gradient(140deg, #c6b2df30, #c6b2df08);
-  border: 1px solid #c6b2df50;
+  background: var(--tint);
+  border: 4px solid var(--surface);
+  box-shadow: 0 3px 12px rgb(40 25 68 / 10%);
   display: grid;
   place-items: center;
-  color: #c6b2df;
+  color: var(--accent-text);
   overflow: hidden;
 }
 .avatar img {
   width: 100%;
   height: 100%;
+  min-height: 0;
   object-fit: cover;
 }
 .camera {
   position: absolute;
-  bottom: 4px;
-  right: 6px;
+  bottom: 1px;
+  right: 1px;
   border-radius: 50%;
-  padding: 10px;
-  background: #c6b2df;
-  color: #242028;
-  border: 4px solid var(--surface);
+  padding: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border: 3px solid var(--surface);
 }
 button {
   cursor: pointer;
@@ -508,64 +542,91 @@ button {
 }
 .nickname {
   display: block;
-  margin: 0 auto 20px;
-  font-size: 28px;
-  font-weight: 800;
-  background: none;
-  border: 0;
-  color: inherit;
-  letter-spacing: -1px;
+  max-width: 100%;
+  margin: 0 auto;
+  font-size: 24px;
+  font-weight: 750;
+  line-height: 1.35;
 }
-.identity-line {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  font-size: 12px;
-  color: var(--muted);
-  margin: 14px 0;
-}
-.identity-line strong {
-  color: var(--foreground);
-  font-weight: 500;
-}
-.user-type {
-  border: 1px solid #8884;
-  padding: 3px 9px;
-  border-radius: 5px;
+.nickname:hover {
+  color: var(--accent-text);
 }
 .roles {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
   justify-content: center;
-  margin: 24px 0;
+  gap: 6px;
+  margin: 10px 0 20px;
 }
 .roles span {
-  font-size: 11px;
-  background: #c6b2df18;
-  border: 1px solid #c6b2df40;
-  color: #ab8fc6;
+  font-size: 12px;
+  background: var(--tint);
+  color: var(--accent-text);
   border-radius: 99px;
-  padding: 6px 12px;
+  padding: 4px 11px;
 }
-.profile-footer {
-  border-top: 1px solid #8883;
-  padding-top: 24px;
-  font-size: 11px;
+.roles .user-type {
+  background: var(--surface-soft);
+  color: var(--foreground);
+}
+.profile-info {
+  text-align: left;
+  border-top: 1px solid var(--border);
+  flex: 1;
+  align-content: space-evenly;
+  padding: 18px 0 22px;
+  display: grid;
+  gap: 15px;
+}
+.profile-info dt {
+  display: flex;
+  align-items: center;
+  gap: 9px;
   color: var(--muted);
+  font-size: 12px;
 }
-.profile-footer p {
-  margin-top: 8px;
-  overflow-wrap: anywhere;
+.profile-info svg {
+  color: var(--accent-text);
+  flex: none;
+}
+.profile-info dd {
+  margin: 3px 0 0 25px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.edit-profile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--accent-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+.edit-profile:hover,
+.camera:hover {
+  background: var(--accent-text);
+  color: var(--surface);
+}
+.profile-form button[type='button'] {
+  background: var(--surface-soft);
+  color: var(--foreground);
+}
+.profile-panel :focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
 }
 .text-button {
-  font-size: 11px;
-  background: none;
-  border: 0;
-  color: #b39aca;
-  margin-bottom: 15px;
+  font-size: 13px;
+  color: var(--accent-text);
+  margin-bottom: 12px;
+}
+.text-button:hover {
+  text-decoration: underline;
 }
 .nickname-form {
   display: flex;
@@ -589,9 +650,16 @@ button {
   border-radius: 5px;
 }
 .activity-sections {
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 8px;
+}
+.activity-sections > a {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  gap: 5px;
 }
 .activity-section {
   border: 1px solid #8883;
@@ -730,7 +798,7 @@ h2 span {
 .notice {
   margin-top: 24px;
   font-size: 13px;
-  color: #b39aca;
+  color: var(--accent-text);
 }
 button:focus-visible,
 a:focus-visible {

@@ -57,7 +57,7 @@ function toggleCalendar() {
     closeFilterPanel()
   }
   calendarOpen.value = !calendarOpen.value
-  if (!calendarOpen.value && !hasActivities.value) void loadPage()
+  if (!calendarOpen.value && !groups.value.length) void loadPage()
 }
 const route = useRoute()
 const router = useRouter()
@@ -74,7 +74,8 @@ function destination(view?: string, number = 1) {
   }
 }
 const hasFailed = computed(() => groups.value.some((group) => group.failed))
-const hasActivities = computed(() => groups.value.some((group) => group.items.length))
+const visibleGroups = computed(() => groups.value.filter((group) => group.items.length))
+const resultVersion = ref(0)
 let controller: AbortController
 
 function toggleFilters() {
@@ -116,7 +117,20 @@ function applyFilters() {
 async function loadPage(retry = false) {
   if (loading.value) return
 
-  const pending = groups.value.filter((group) => group.failed === retry)
+  const next: ActivityGroup[] = retry
+    ? groups.value.map((group) => ({ ...group }))
+    : campuses
+        .filter((c) => !filters.value.campus || c.label === filters.value.campus)
+        .map(({ name, label }) => ({
+          name,
+          campus: label,
+          items: [],
+          page: page.value,
+          total: 0,
+          totalPages: 0,
+          failed: false,
+        }))
+  const pending = next.filter((group) => group.failed === retry)
   if (!pending.length) return
 
   const { signal } = controller
@@ -146,14 +160,16 @@ async function loadPage(retry = false) {
     }),
   )
 
-  if (!signal.aborted) loading.value = false
+  if (signal.aborted) return
+  groups.value = next
+  resultVersion.value++
+  loading.value = false
 }
 
 watch(
-  () => route.fullPath,
-  (_, previous, onCleanup) => {
+  () => route.query,
+  (q, before, onCleanup) => {
     if (route.name !== 'explore') return
-    const q = route.query
     const text = (value: unknown) => (typeof value === 'string' ? value : '')
     keyword.value = text(q.keyword)
     campus.value =
@@ -174,20 +190,16 @@ watch(
     const requestController = new AbortController()
     controller = requestController
     onCleanup(() => requestController.abort())
-    groups.value = campuses
-      .filter((c) => !campus.value || c.label === campus.value)
-      .map(({ name, label }) => ({
-        name,
-        campus: label,
-        items: [],
-        page: page.value,
-        total: 0,
-        totalPages: 0,
-        failed: false,
-      }))
+    if (calendarOpen.value) groups.value = []
     loading.value = false
     if (!calendarOpen.value) void loadPage()
-    if (previous && (expanded.value || previous.includes('view='))) {
+    if (
+      before &&
+      (before.view !== q.view || before.page !== q.page) &&
+      ['keyword', 'category', 'campus', 'startDate', 'endDate'].every(
+        (key) => before[key] === q[key],
+      )
+    ) {
       void nextTick(() =>
         document.getElementById('explore-activity-view')?.scrollIntoView({ block: 'start' }),
       )
@@ -202,7 +214,7 @@ watch(
     <section
       aria-labelledby="explore-title"
       :class="expanded ? 'min-h-[32svh]' : 'min-h-[55svh]'"
-      class="explore-hero prism-top prism-top--loop z-[1] grid place-items-center py-8 pr-5 pl-[calc(var(--app-sidebar-width)+1.25rem)] text-center sm:pr-10 sm:pl-[calc(var(--app-sidebar-width)+2.5rem)]"
+      class="explore-hero campus-gradient prism-top prism-top--loop z-[1] grid place-items-center py-8 pr-5 pl-[calc(var(--app-sidebar-width)+1.25rem)] text-center sm:pr-10 sm:pl-[calc(var(--app-sidebar-width)+2.5rem)]"
     >
       <div class="w-full max-w-6xl">
         <h1
@@ -328,116 +340,119 @@ watch(
       <div id="explore-activity-view" class="scroll-mt-8">
         <Transition name="activity-view" mode="out-in">
           <ActivityCalendar v-if="calendarOpen" :filters="filters" :initial-date="calendarStart" />
-          <div v-else>
-            <RouterLink
-              v-if="expanded"
-              :to="destination()"
-              class="inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-sm text-white hover:bg-white/10"
-            >
-              ← 返回校区概览
-            </RouterLink>
-            <div class="grid gap-5 lg:gap-6" :class="{ 'lg:grid-cols-3': groups.length > 1 }">
-              <section v-for="group in groups" :key="group.name" class="min-w-0">
-                <h2 class="mb-3 text-center">
-                  <span class="block text-4xl font-bold tracking-tight lg:text-5xl">{{
-                    group.name
-                  }}</span>
-                  <span class="mt-1 block text-base font-medium text-neutral-400">{{
-                    group.campus
-                  }}</span>
-                </h2>
-                <p
-                  v-if="!loading && !group.items.length && !group.failed && groups.length > 1"
-                  class="py-4 text-center text-sm text-neutral-400"
-                >
-                  暂无活动
-                </p>
-
-                <ul
-                  class="grid gap-4"
-                  :class="{ 'md:grid-cols-2 lg:grid-cols-3': groups.length === 1 }"
-                >
-                  <li v-for="activity in group.items" :key="activity.id">
+          <div v-else :aria-busy="loading">
+            <div :key="resultVersion" class="activity-results">
+              <RouterLink
+                v-if="expanded && (visibleGroups.length || hasFailed)"
+                :to="destination()"
+                class="inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-sm text-white hover:bg-white/10"
+              >
+                ← 返回校区概览
+              </RouterLink>
+              <div
+                v-if="visibleGroups.length"
+                class="grid gap-5 lg:gap-6"
+                :class="{
+                  'lg:grid-cols-3': visibleGroups.length === 3,
+                  'lg:grid-cols-2': visibleGroups.length === 2,
+                }"
+              >
+                <section v-for="group in visibleGroups" :key="group.name" class="min-w-0">
+                  <h2 class="mb-3 text-center">
+                    <span class="block text-4xl font-bold tracking-tight lg:text-5xl">{{
+                      group.name
+                    }}</span>
+                    <span class="mt-1 block text-base font-medium text-neutral-400">{{
+                      group.campus
+                    }}</span>
+                  </h2>
+                  <ul
+                    class="grid gap-4"
+                    :class="{ 'md:grid-cols-2 lg:grid-cols-3': visibleGroups.length === 1 }"
+                  >
+                    <li v-for="activity in group.items" :key="activity.id">
+                      <RouterLink
+                        :to="{ name: 'activity-detail', params: { id: activity.id } }"
+                        class="flex overflow-hidden rounded-xl border border-white/10 bg-neutral-900 transition-colors hover:border-white/30 hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-white"
+                      >
+                        <img
+                          :src="activity.coverImageUrl || '/images/landing-party.png'"
+                          alt=""
+                          loading="lazy"
+                          class="size-[clamp(8rem,13vw,11rem)] shrink-0 object-cover lg:size-[clamp(9.5rem,13vw,11rem)]"
+                        />
+                        <div class="flex min-w-0 flex-1 flex-col px-2.5 pt-3 pb-1.5 sm:px-3">
+                          <h3 class="line-clamp-2 leading-tight font-bold text-white lg:text-lg">
+                            {{ activity.title }}
+                          </h3>
+                          <p
+                            class="mt-1 line-clamp-1 text-sm leading-snug text-neutral-400 sm:line-clamp-2"
+                          >
+                            {{ activity.description || activity.location }}
+                          </p>
+                          <time
+                            :datetime="activity.startTime"
+                            class="mt-1.5 block truncate text-sm font-medium text-neutral-300"
+                          >
+                            {{ formatActivityTime(activity.startTime) }}
+                          </time>
+                          <p
+                            class="mt-auto flex items-center gap-1 pt-1 text-xs text-neutral-300 sm:text-sm"
+                          >
+                            <UsersRound
+                              :size="16"
+                              class="hidden shrink-0 min-[360px]:block"
+                              aria-hidden="true"
+                            />
+                            {{ activity.participantCount }} 人参加
+                          </p>
+                        </div>
+                      </RouterLink>
+                    </li>
+                  </ul>
+                  <RouterLink
+                    v-if="!expanded && group.total > previewSize"
+                    :to="destination(group.name)"
+                    class="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 py-3 text-sm font-medium text-white transition-colors hover:border-white/40 hover:bg-white/10"
+                    :aria-label="'探索更多' + group.campus + '活动'"
+                  >
+                    探索更多 <span aria-hidden="true">→</span>
+                  </RouterLink>
+                  <nav
+                    v-if="expanded && group.totalPages > 1"
+                    aria-label="校区活动分页"
+                    class="mt-7 flex items-center justify-center gap-6 text-sm"
+                  >
                     <RouterLink
-                      :to="{ name: 'activity-detail', params: { id: activity.id } }"
-                      class="flex overflow-hidden rounded-xl border border-white/10 bg-neutral-900 transition-colors hover:border-white/30 hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-white"
+                      v-if="group.page > 1"
+                      :to="destination(group.name, group.page - 1)"
+                      class="rounded-full border border-white/20 px-4 py-2 hover:bg-white/10"
+                      >上一页</RouterLink
                     >
-                      <img
-                        :src="activity.coverImageUrl || '/images/landing-party.png'"
-                        alt=""
-                        loading="lazy"
-                        class="size-[clamp(8rem,13vw,11rem)] shrink-0 object-cover lg:size-[clamp(9.5rem,13vw,11rem)]"
-                      />
-                      <div class="flex min-w-0 flex-1 flex-col px-2.5 pt-3 pb-1.5 sm:px-3">
-                        <h3 class="line-clamp-2 leading-tight font-bold text-white lg:text-lg">
-                          {{ activity.title }}
-                        </h3>
-                        <p
-                          class="mt-1 line-clamp-1 text-sm leading-snug text-neutral-400 sm:line-clamp-2"
-                        >
-                          {{ activity.description || activity.location }}
-                        </p>
-                        <time
-                          :datetime="activity.startTime"
-                          class="mt-1.5 block truncate text-sm font-medium text-neutral-300"
-                        >
-                          {{ formatActivityTime(activity.startTime) }}
-                        </time>
-                        <p
-                          class="mt-auto flex items-center gap-1 pt-1 text-xs text-neutral-300 sm:text-sm"
-                        >
-                          <UsersRound
-                            :size="16"
-                            class="hidden shrink-0 min-[360px]:block"
-                            aria-hidden="true"
-                          />
-                          {{ activity.participantCount }} 人参加
-                        </p>
-                      </div>
-                    </RouterLink>
-                  </li>
-                </ul>
-                <RouterLink
-                  v-if="!expanded && group.total > previewSize"
-                  :to="destination(group.name)"
-                  class="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 py-3 text-sm font-medium text-white transition-colors hover:border-white/40 hover:bg-white/10"
-                  :aria-label="'探索更多' + group.campus + '活动'"
-                >
-                  探索更多 <span aria-hidden="true">→</span>
-                </RouterLink>
-                <nav
-                  v-if="expanded && group.totalPages > 1"
-                  aria-label="校区活动分页"
-                  class="mt-7 flex items-center justify-center gap-6 text-sm"
-                >
-                  <RouterLink
-                    v-if="group.page > 1"
-                    :to="destination(group.name, group.page - 1)"
-                    class="rounded-full border border-white/20 px-4 py-2 hover:bg-white/10"
-                    >上一页</RouterLink
-                  >
-                  <span class="text-neutral-300"
-                    >第 {{ group.page }} / {{ group.totalPages }} 页 · 共 {{ group.total }} 场</span
-                  >
-                  <RouterLink
-                    v-if="group.page < group.totalPages"
-                    :to="destination(group.name, group.page + 1)"
-                    class="rounded-full border border-white/20 px-4 py-2 hover:bg-white/10"
-                    >下一页</RouterLink
-                  >
-                </nav>
-              </section>
-            </div>
-
-            <div class="py-6 text-center text-sm text-neutral-400" aria-live="polite">
-              <p v-if="loading">正在加载活动…</p>
-              <div v-else-if="hasFailed">
-                <p>有活动暂时无法加载。</p>
-                <button type="button" class="mt-2 text-white underline" @click="loadPage(true)">
-                  重试
-                </button>
+                    <span class="text-neutral-300"
+                      >第 {{ group.page }} / {{ group.totalPages }} 页 · 共
+                      {{ group.total }} 场</span
+                    >
+                    <RouterLink
+                      v-if="group.page < group.totalPages"
+                      :to="destination(group.name, group.page + 1)"
+                      class="rounded-full border border-white/20 px-4 py-2 hover:bg-white/10"
+                      >下一页</RouterLink
+                    >
+                  </nav>
+                </section>
               </div>
-              <p v-else-if="!hasActivities">没有找到符合条件的活动。</p>
+
+              <div class="py-6 text-center text-sm text-neutral-400" aria-live="polite">
+                <p v-if="loading && !groups.length">正在加载活动…</p>
+                <div v-else-if="hasFailed">
+                  <p>有活动暂时无法加载。</p>
+                  <button type="button" class="mt-2 text-white underline" @click="loadPage(true)">
+                    重试
+                  </button>
+                </div>
+                <p v-else-if="!visibleGroups.length">没有符合条件的活动</p>
+              </div>
             </div>
           </div>
         </Transition>
@@ -447,6 +462,18 @@ watch(
 </template>
 
 <style scoped>
+@media (prefers-reduced-motion: no-preference) {
+  .activity-results {
+    animation: results-in 240ms ease-out;
+  }
+  @keyframes results-in {
+    from {
+      opacity: 0.45;
+      transform: translateY(6px);
+    }
+  }
+}
+
 .activity-view-enter-active,
 .activity-view-leave-active {
   transition:
@@ -496,9 +523,6 @@ watch(
     transition: none;
   }
 }
-:global([data-theme='light'] .explore-hero) {
-  --prism-top-opacity: 0.42;
-}
 :global([data-theme='light'] .explore-hero p) {
   color: var(--foreground);
 }
@@ -537,23 +561,6 @@ watch(
 
 .filter-control option {
   background: var(--surface);
-}
-
-.explore-hero {
-  --prism-top-colors:
-    radial-gradient(ellipse at 22% 0%, #8577ff 0%, transparent 55%),
-    radial-gradient(ellipse at 64% 68%, #efb44ed9 0%, #efb44e80 19%, transparent 43%),
-    radial-gradient(ellipse at 76% 100%, #df435e 0%, transparent 60%),
-    linear-gradient(128deg, #b63e88, #dc7936 38%, #7955d9 70%, #496ac8);
-  --prism-top-height: 100%;
-  --prism-top-opacity: 0.92;
-  --prism-top-mask:
-    radial-gradient(ellipse 98% 88% at 24% 0%, #000 70%, transparent 96%),
-    radial-gradient(ellipse 102% 99% at 75% -4%, #000 72%, transparent 96%);
-  --prism-top-background-size: 210% 170%;
-  --prism-top-duration: 8s;
-  --prism-top-y-start: 12%;
-  --prism-top-y-end: 88%;
 }
 </style>
 

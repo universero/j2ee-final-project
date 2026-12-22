@@ -26,7 +26,26 @@ const props = withDefaults(
 const initial = new Date(
   `${props.initialDate ?? getActivityDate(new Date().toISOString())}T00:00:00Z`,
 )
-const month = ref(new Date(Date.UTC(initial.getUTCFullYear(), initial.getUTCMonth(), 1)))
+const anchor = ref(initial)
+const weekly = ref(false)
+const weekTime = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+const today = getActivityDate(new Date().toISOString())
+const period = computed(() => {
+  const date = anchor.value
+  const year = date.getUTCFullYear()
+  const month = date.getUTCMonth()
+  const monday = date.getUTCDate() - ((date.getUTCDay() + 6) % 7)
+  const first = new Date(Date.UTC(year, month, weekly.value ? monday : 1))
+  const last = weekly.value
+    ? new Date(Date.UTC(year, month, monday + 6))
+    : new Date(Date.UTC(year, month + 1, 0))
+  return { first, last }
+})
 const activities = ref<CalendarActivity[]>([])
 const loading = ref(true)
 const failed = ref(false)
@@ -37,15 +56,20 @@ function dateKey(date: Date) {
   return date.toISOString().slice(0, 10)
 }
 
-const monthLabel = computed(
-  () => `${month.value.getUTCFullYear()} 年 ${month.value.getUTCMonth() + 1} 月`,
-)
+const periodLabel = computed(() => {
+  const { first, last } = period.value
+  if (!weekly.value) return `${first.getUTCFullYear()} 年 ${first.getUTCMonth() + 1} 月`
+  const end = dateKey(last)
+  return (
+    dateKey(first) + ' – ' + (first.getUTCFullYear() === last.getUTCFullYear() ? end.slice(5) : end)
+  )
+})
 const days = computed(() => {
-  const year = month.value.getUTCFullYear()
-  const monthIndex = month.value.getUTCMonth()
-  const firstWeekday = (month.value.getUTCDay() + 6) % 7
-  const lastDay = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate()
-  const count = Math.ceil((firstWeekday + lastDay) / 7) * 7
+  const { first, last } = period.value
+  const year = first.getUTCFullYear()
+  const monthIndex = first.getUTCMonth()
+  const firstWeekday = (first.getUTCDay() + 6) % 7
+  const count = weekly.value ? 7 : Math.ceil((firstWeekday + last.getUTCDate()) / 7) * 7
   const byDate = new Map<string, CalendarActivity[]>()
   for (const activity of activities.value) {
     const key = getActivityDate(activity.startTime)
@@ -55,9 +79,9 @@ const days = computed(() => {
   }
 
   return Array.from({ length: count }, (_, index) => {
-    const date = new Date(Date.UTC(year, monthIndex, index - firstWeekday + 1))
+    const date = new Date(Date.UTC(year, monthIndex, index - firstWeekday + first.getUTCDate()))
     const key = dateKey(date)
-    const inMonth = date.getUTCMonth() === monthIndex
+    const inMonth = weekly.value || date.getUTCMonth() === monthIndex
     return {
       key,
       number: date.getUTCDate(),
@@ -67,10 +91,26 @@ const days = computed(() => {
   })
 })
 
-function moveMonth(offset: number) {
-  month.value = new Date(
-    Date.UTC(month.value.getUTCFullYear(), month.value.getUTCMonth() + offset, 1),
-  )
+const gridTemplateRows = computed(() => {
+  if (weekly.value) return undefined
+  const weeks = days.value.length / 7
+  if (props.currentMonthOnly) return `auto repeat(${weeks}, minmax(0, 1fr))`
+
+  // 同一周共享行高，空周只保留日期所需的空间。
+  const activeHeight = `clamp(8rem, calc((100svh - 7rem) / ${weeks}), 14rem)`
+  const rows = ['auto']
+  for (let i = 0; i < days.value.length; i += 7) {
+    const hasEvents = days.value.slice(i, i + 7).some((day) => day.activities.length)
+    rows.push(hasEvents ? activeHeight : '2.75rem')
+  }
+  return rows.join(' ')
+})
+
+function movePeriod(offset: number) {
+  const next = new Date(anchor.value)
+  if (weekly.value) next.setUTCDate(next.getUTCDate() + offset * 7)
+  else next.setUTCMonth(next.getUTCMonth() + offset, 1)
+  anchor.value = next
 }
 
 interface ActivityPreview {
@@ -144,32 +184,30 @@ function showPreview(activity: CalendarActivity, event: Event) {
 watch(
   () => props.filters,
   ({ startDate, endDate }) => {
-    const first = dateKey(month.value)
-    const last = dateKey(
-      new Date(Date.UTC(month.value.getUTCFullYear(), month.value.getUTCMonth() + 1, 0)),
-    )
+    const first = dateKey(period.value.first)
+    const last = dateKey(period.value.last)
     const boundary =
       startDate && startDate > last ? startDate : endDate && endDate < first ? endDate : undefined
-    if (boundary) month.value = new Date(`${boundary.slice(0, 7)}-01T00:00:00Z`)
+    if (boundary) anchor.value = new Date(`${boundary}T00:00:00Z`)
   },
 )
 
 watch(
-  [month, () => props.filters, retry, () => props.personalItems],
-  async ([first, filters, , personalItems], _, onCleanup) => {
+  [period, () => props.filters, retry, () => props.personalItems],
+  async ([{ first, last }, filters, , personalItems], _, onCleanup) => {
     const controller = new AbortController()
     const { signal } = controller
     onCleanup(() => controller.abort())
     closePreview()
-    activities.value = []
+    const results: CalendarActivity[] = []
     failed.value = false
     loading.value = true
 
-    const monthStart = dateKey(first)
-    const monthEnd = dateKey(new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)))
+    const periodStart = dateKey(first)
+    const periodEnd = dateKey(last)
     const startDate =
-      filters.startDate && filters.startDate > monthStart ? filters.startDate : monthStart
-    const endDate = filters.endDate && filters.endDate < monthEnd ? filters.endDate : monthEnd
+      filters.startDate && filters.startDate > periodStart ? filters.startDate : periodStart
+    const endDate = filters.endDate && filters.endDate < periodEnd ? filters.endDate : periodEnd
 
     try {
       if (personalItems !== undefined) {
@@ -177,7 +215,7 @@ watch(
           .filter((item) => {
             if (!Number.isFinite(Date.parse(item.startTime))) return false
             const day = getActivityDate(item.startTime)
-            return day >= monthStart && day <= monthEnd
+            return day >= periodStart && day <= periodEnd
           })
           .sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime))
         return
@@ -195,7 +233,7 @@ watch(
         for (const activity of result.items) {
           if (seen.has(activity.id)) continue
           seen.add(activity.id)
-          activities.value.push(activity)
+          results.push(activity)
         }
 
         if (result.page >= result.totalPages) break
@@ -204,7 +242,10 @@ watch(
     } catch {
       if (!signal.aborted) failed.value = true
     } finally {
-      if (!signal.aborted) loading.value = false
+      if (!signal.aborted) {
+        if (personalItems === undefined) activities.value = results
+        loading.value = false
+      }
     }
   },
   { immediate: true },
@@ -221,55 +262,95 @@ onUnmounted(() => {
   <section
     aria-labelledby="activity-calendar-title"
     class="activity-calendar flex flex-col pb-4"
-    :class="currentMonthOnly ? 'personal-calendar' : 'h-svh'"
+    :class="{ 'personal-calendar': currentMonthOnly }"
   >
-    <header class="mb-4 flex shrink-0 items-center justify-between gap-3">
+    <header class="mb-4 flex flex-wrap shrink-0 items-center justify-between gap-3">
       <div class="flex items-baseline gap-3">
         <h2 id="activity-calendar-title" class="text-xl font-bold sm:text-3xl">
           {{ personalItems !== undefined ? '我的日历' : '活动日历' }}
         </h2>
         <p class="hidden text-sm text-neutral-400 sm:block">
           {{
-            personalItems !== undefined ? '本月参加与创建的活动' : '看看这个月校园里有什么活动。'
+            personalItems !== undefined
+              ? '本月参加与创建的活动'
+              : weekly
+                ? '看看这周校园里有什么活动。'
+                : '看看这个月校园里有什么活动。'
           }}
         </p>
       </div>
-      <div class="flex items-center gap-1 sm:gap-3">
-        <button
-          v-if="!currentMonthOnly"
-          type="button"
-          class="calendar-arrow"
-          aria-label="上个月"
-          @click="moveMonth(-1)"
+      <div class="ml-auto flex flex-wrap items-center justify-end gap-3">
+        <div class="flex items-center gap-1 sm:gap-3">
+          <button
+            v-if="!currentMonthOnly"
+            type="button"
+            class="calendar-arrow"
+            :aria-label="weekly ? '上周' : '上个月'"
+            @click="movePeriod(-1)"
+          >
+            <ChevronLeft :size="18" aria-hidden="true" />
+          </button>
+          <p class="whitespace-nowrap text-sm font-semibold sm:text-base" aria-live="polite">
+            {{ periodLabel }}
+          </p>
+          <button
+            v-if="!currentMonthOnly"
+            type="button"
+            class="calendar-arrow"
+            :aria-label="weekly ? '下周' : '下个月'"
+            @click="movePeriod(1)"
+          >
+            <ChevronRight :size="18" aria-hidden="true" />
+          </button>
+        </div>
+        <div
+          v-if="!currentMonthOnly && personalItems === undefined"
+          class="period-switch flex gap-1"
+          role="group"
+          aria-label="日历视图"
         >
-          <ChevronLeft :size="18" aria-hidden="true" />
-        </button>
-        <p class="whitespace-nowrap text-sm font-semibold sm:text-base" aria-live="polite">
-          {{ monthLabel }}
-        </p>
-        <button
-          v-if="!currentMonthOnly"
-          type="button"
-          class="calendar-arrow"
-          aria-label="下个月"
-          @click="moveMonth(1)"
-        >
-          <ChevronRight :size="18" aria-hidden="true" />
-        </button>
+          <button
+            type="button"
+            class="calendar-arrow period-button"
+            :aria-pressed="weekly"
+            @click="weekly = true"
+          >
+            周
+          </button>
+          <button
+            type="button"
+            class="calendar-arrow period-button"
+            :aria-pressed="!weekly"
+            @click="weekly = false"
+          >
+            月
+          </button>
+        </div>
       </div>
     </header>
 
-    <div class="calendar-scroll min-h-0 flex-1 overflow-x-auto rounded-xl border border-white/12">
+    <div
+      :class="currentMonthOnly ? 'flex-1' : 'flex-none'"
+      class="calendar-scroll min-h-0 overflow-x-auto rounded-xl border border-white/12"
+    >
       <div
-        class="grid h-full min-w-[44rem] grid-cols-7 gap-px bg-white/10"
-        :style="{ gridTemplateRows: `auto repeat(${days.length / 7}, minmax(0, 1fr))` }"
+        :class="{ 'h-full': currentMonthOnly }"
+        class="grid min-w-[44rem] grid-cols-7 gap-px bg-white/10"
+        :style="{ gridTemplateRows }"
       >
         <div
-          v-for="day in weekdays"
+          v-for="(day, index) in weekdays"
           :key="day"
           class="bg-neutral-900 p-2 text-center text-xs font-semibold text-neutral-300"
         >
           {{ day }}
+          <time
+            v-if="weekly"
+            :datetime="days[index]?.key"
+            :aria-current="days[index]?.key === today ? 'date' : undefined"
+            class="week-date"
+            >{{ days[index]?.number }}</time
+          >
         </div>
         <div
           v-for="day in days"
@@ -277,14 +358,21 @@ onUnmounted(() => {
           class="calendar-day relative min-h-0 min-w-0"
           :class="day.inMonth ? 'bg-neutral-950' : 'bg-neutral-900/95 text-neutral-600'"
         >
-          <div class="absolute inset-0 flex flex-col p-1.5 sm:p-2">
-            <time :datetime="day.key" class="mb-1.5 block px-0.5 text-xs font-semibold">
+          <div
+            class="flex flex-col p-1.5 sm:p-2"
+            :class="weekly ? 'week-body' : 'absolute inset-0'"
+          >
+            <time
+              v-if="!weekly"
+              :datetime="day.key"
+              class="mb-1.5 block px-0.5 text-xs font-semibold"
+            >
               {{ currentMonthOnly && !day.inMonth ? '' : day.number }}
             </time>
             <ul
               v-if="day.activities.length"
               class="calendar-day-activities grid gap-1.5"
-              :class="{ 'calendar-day-activities--multiple': day.activities.length > 1 }"
+              :class="{ 'calendar-day-activities--multiple': !weekly && day.activities.length > 1 }"
             >
               <li v-for="activity in day.activities" :key="activity.id" class="min-w-0">
                 <RouterLink
@@ -305,7 +393,16 @@ onUnmounted(() => {
                     loading="lazy"
                     class="calendar-entry-cover shrink-0 rounded object-cover"
                   />
-                  <span class="min-w-0 truncate"
+                  <span v-if="weekly" class="week-details">
+                    <time :datetime="activity.startTime">{{
+                      weekTime.format(new Date(activity.startTime))
+                    }}</time>
+                    <span class="line-clamp-2">{{ activity.title }}</span>
+                    <span class="block truncate text-xs font-normal text-[var(--muted)]">{{
+                      activity.campus
+                    }}</span>
+                  </span>
+                  <span v-else class="min-w-0 truncate"
                     ><small v-if="activity.relationship" class="block text-[10px] opacity-70">{{
                       activity.relationship
                     }}</small
@@ -320,15 +417,13 @@ onUnmounted(() => {
     </div>
 
     <div class="shrink-0 text-sm text-neutral-400 not-empty:mt-3" aria-live="polite">
-      <p v-if="loading">正在加载本月活动…</p>
+      <p v-if="loading">正在加载{{ weekly ? '本周' : '本月' }}活动…</p>
       <p v-else-if="failed">
-        本月活动暂时无法完整加载。
+        {{ weekly ? '本周' : '本月' }}活动暂时无法完整加载。
         <button type="button" class="text-white underline" @click="retry += 1">重试</button>
       </p>
       <p v-else-if="!activities.length">
-        {{
-          personalItems !== undefined ? '本月暂无参加或创建的活动。' : '本月没有符合条件的活动。'
-        }}
+        {{ personalItems !== undefined ? '本月暂无参加或创建的活动。' : '没有符合条件的活动' }}
       </p>
     </div>
 
@@ -367,6 +462,53 @@ onUnmounted(() => {
   min-height: 600px;
   height: min(76vh, 850px);
 }
+@media (max-width: 760px) {
+  .personal-calendar {
+    min-height: 560px;
+  }
+}
+
+.week-date {
+  display: inline-grid;
+  place-items: center;
+  margin-left: 0.3rem;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 50%;
+  font-size: 0.9rem;
+  color: var(--foreground);
+}
+.week-date[aria-current] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.week-body {
+  max-height: clamp(16rem, 46svh, 30rem);
+}
+.week-body .calendar-day-activities {
+  flex: 0 1 auto;
+}
+.week-body .calendar-entry {
+  padding: 0.35rem;
+  border-radius: 0.7rem;
+}
+.week-body .calendar-entry-cover {
+  aspect-ratio: 2 / 1;
+  max-height: 6rem;
+  border-radius: 0.5rem;
+}
+.week-details {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0 0.15rem 0.2rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.week-details time {
+  font-size: 0.75rem;
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+}
 .calendar-scroll {
   border-color: var(--border);
 }
@@ -383,12 +525,6 @@ onUnmounted(() => {
 .calendar-day:not(.bg-neutral-950) {
   background: var(--surface-soft);
 }
-@media (max-width: 760px) {
-  .personal-calendar {
-    min-height: 560px;
-  }
-}
-
 .calendar-scroll,
 .calendar-day-activities {
   scrollbar-width: none;
@@ -427,12 +563,37 @@ onUnmounted(() => {
   min-width: 2rem;
   height: 2rem;
   place-items: center;
-  border: 1px solid rgb(255 255 255 / 16%);
+  border: 1px solid var(--border);
   border-radius: 0.55rem;
   cursor: pointer;
 }
 
 .calendar-arrow:hover {
-  background: rgb(255 255 255 / 12%);
+  background: var(--surface-hover);
+}
+.period-switch {
+  padding: 0.15rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+}
+.period-button {
+  height: 1.75rem;
+  border-color: transparent;
+  min-width: 2.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.period-button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .calendar-arrow {
+    transition:
+      background-color 160ms,
+      color 160ms;
+  }
 }
 </style>

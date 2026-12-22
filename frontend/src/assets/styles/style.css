@@ -28,6 +28,51 @@ body:has(.app-shell) {
   }
 }
 
+.campus-gradient {
+  --hero-left: #8577ff;
+  --hero-center: 239 180 78;
+  --hero-right: #df435e;
+  --hero-base: #b63e88;
+  --hero-mid: #dc7936;
+  --hero-end: #7955d9;
+  --hero-edge: #496ac8;
+  --prism-top-colors:
+    radial-gradient(ellipse at 22% 0%, var(--hero-left) 0%, transparent 55%),
+    radial-gradient(
+      ellipse at 64% 68%,
+      rgb(var(--hero-center) / 85%) 0%,
+      rgb(var(--hero-center) / 50%) 19%,
+      transparent 43%
+    ),
+    radial-gradient(ellipse at 76% 100%, var(--hero-right) 0%, transparent 60%),
+    linear-gradient(
+      128deg,
+      var(--hero-base),
+      var(--hero-mid) 38%,
+      var(--hero-end) 70%,
+      var(--hero-edge)
+    );
+  --prism-top-height: 100%;
+  --prism-top-opacity: 0.92;
+  --prism-top-mask:
+    radial-gradient(ellipse 98% 88% at 24% 0%, #000 70%, transparent 96%),
+    radial-gradient(ellipse 102% 99% at 75% -4%, #000 72%, transparent 96%);
+  --prism-top-background-size: 210% 170%;
+  --prism-top-duration: 8s;
+  --prism-top-y-start: 12%;
+  --prism-top-y-end: 88%;
+}
+
+html[data-theme='light'] .campus-gradient {
+  --hero-left: #bfdfff;
+  --hero-center: 214 204 255;
+  --hero-right: #f9d6e9;
+  --hero-base: #e4f4ff;
+  --hero-mid: #eee9ff;
+  --hero-end: #fff1f6;
+  --hero-edge: #e4f4ff;
+}
+
 .prism-top {
   --prism: var(
     --prism-top-colors,

@@ -109,10 +109,6 @@ const navigation = [
   transition: width 220ms ease-out;
 }
 
-:global([data-theme='light'] .app-sidebar) {
-  background: var(--surface);
-}
-
 .app-sidebar:has(:focus-visible) {
   width: min(13rem, 72vw);
 }

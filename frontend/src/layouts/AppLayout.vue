@@ -5,7 +5,7 @@ import Sidebar from '@/components/navigation/Sidebar.vue'
 const scrollContainer = ref<HTMLElement | null>(null)
 const route = useRoute()
 watch(
-  () => route.fullPath,
+  () => (route.name === 'explore' ? route.path : route.fullPath),
   async () => {
     await nextTick()
     scrollContainer.value?.scrollTo({ top: 0 })

@@ -53,3 +53,54 @@ it('limits filtered previews, pages a single campus and restores the overview', 
   expect(router.currentRoute.value.query).toEqual({ category: 'ART' })
   wrapper.unmount()
 })
+
+it('keeps the previous results until all campuses settle and hides empty campuses', async () => {
+  let finish!: () => void
+  const delayed = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  vi.mocked(listActivities).mockImplementation(async ({ campus, keyword }) => {
+    if (keyword === 'test' && campus === '临港校区') await delayed
+    const items =
+      !keyword || (keyword === 'test' && campus === '闵行校区')
+        ? [
+            {
+              id: 1,
+              title: keyword || '原活动',
+              campus: campus!,
+              location: '礼堂',
+              participantCount: 3,
+              category: 'ART' as const,
+              startTime: '2026-12-15T10:00:00+08:00',
+            },
+          ]
+        : []
+    return { items, page: 1, pageSize: 12, total: items.length, totalPages: items.length }
+  })
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/explore', name: 'explore', component: ExplorePage },
+      { path: '/activities/:id', name: 'activity-detail', component: { template: '<div/>' } },
+    ],
+  })
+  await router.push('/explore')
+  const wrapper = mount(ExplorePage, {
+    global: { plugins: [router], stubs: { ActivityAgent: true } },
+  })
+  await flushPromises()
+  const hero = wrapper.get('.explore-hero').element
+  await router.replace('/explore?keyword=test')
+  await flushPromises()
+  expect(wrapper.findAll('h2')).toHaveLength(3)
+  expect(wrapper.text()).toContain('原活动')
+  finish()
+  await flushPromises()
+  expect(wrapper.findAll('h2')).toHaveLength(1)
+  expect(wrapper.get('h2').text()).toContain('闵行校区')
+  await router.replace('/explore?keyword=none')
+  await flushPromises()
+  expect(wrapper.get('#explore-activity-view').text()).toBe('没有符合条件的活动')
+  expect(wrapper.get('.explore-hero').element).toBe(hero)
+  wrapper.unmount()
+})
