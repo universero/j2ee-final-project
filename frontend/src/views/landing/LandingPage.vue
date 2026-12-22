@@ -60,7 +60,10 @@ async function loadEvents() {
   loadingEvents.value = true
   eventsFailed.value = false
   try {
-    events.value = await fetchLandingActivities(eventsRequest.signal)
+    // The gallery intentionally displays a long diagonal ribbon. Fetch the
+    // endpoint's full supported page so the ribbon does not visibly loop six
+    // cards over and over.
+    events.value = await fetchLandingActivities(eventsRequest.signal, { limit: 20 })
   } catch {
     if (!eventsRequest.signal.aborted) eventsFailed.value = true
   } finally {

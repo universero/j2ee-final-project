@@ -214,12 +214,16 @@ class Seed {
             var args=new ArrayList<>(values.values());
             args.add(id);
             run(db,"UPDATE activities SET "+assignments+" WHERE id=?",args.toArray());
+            String existingCover=one(db,"SELECT cover_url FROM activities WHERE id=?",id);
+            if(ActivityCovers.shouldMigrate(existingCover))
+                run(db,"UPDATE activities SET cover_url=? WHERE id=?",
+                    ActivityCovers.choose(t.category,t.title,e.campus),id);
             return;
         }
         if(one(db,"SELECT 1 FROM activities WHERE title=? AND campus=?",t.title,e.campus)!=null)
             throw new SQLException("已有同校区同名活动，未覆盖："+t.title);
         values.put("title",t.title);
-        values.put("cover_url","");
+        values.put("cover_url",ActivityCovers.choose(t.category,t.title,e.campus));
         values.put("category_id",t.category);
         values.put("campus",e.campus);
         values.put("location",t.room);
